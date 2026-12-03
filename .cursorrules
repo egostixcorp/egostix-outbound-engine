@@ -1,0 +1,8 @@
+# Cursor Rules — Egostix Outbound Engine
+
+- Stack: Next.js 15 App Router, TypeScript, Tailwind CSS, Resend (`resend` v4), Supabase (`@supabase/supabase-js`, `@supabase/ssr`), SheetJS (`xlsx`).
+- Modular pages live in `app/page.tsx` (Direct Mailbox), `app/pipeline/page.tsx`, `app/normalizer/page.tsx`, `app/templates/page.tsx`, `app/analytics/page.tsx`, and `app/login/page.tsx`.
+- Shared client state lives in `components/OutboundProvider.tsx` and `components/AppShell.tsx`.
+- Data persists locally in `data/*.json` via `lib/storage/file-db.ts` and dual-syncs to Supabase via `lib/supabase-sync.ts` and `lib/followup-store.ts`.
+- Agent APIs live in `app/api/agent/*` and are documented in `AGENT_INTEGRATION.md`.
+- Always verify changes with `npm run build`.

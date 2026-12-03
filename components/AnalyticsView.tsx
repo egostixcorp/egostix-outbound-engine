@@ -1,0 +1,380 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import {
+  BarChart3,
+  CheckCircle2,
+  MailCheck,
+  Inbox,
+  AlertCircle,
+  TrendingUp,
+  Server,
+  Building2,
+  Stethoscope,
+  SendHorizontal,
+  Clock,
+  Layers,
+  Coins
+} from 'lucide-react';
+import { SenderProfile } from '@/lib/senders';
+import { Lead, DirectEmailMessage } from '@/lib/types';
+
+interface AnalyticsViewProps {
+  sentCount: number;
+  totalLeads: number;
+  selectedSender: SenderProfile;
+  isMockMode?: boolean;
+  leads?: Lead[];
+}
+
+export default function AnalyticsView({
+  sentCount,
+  totalLeads,
+  selectedSender,
+  isMockMode = true,
+  leads = [],
+}: AnalyticsViewProps) {
+  const MONTHLY_LIMIT = 3000;
+  const quotaPercentage = Math.min(Math.round((sentCount / MONTHLY_LIMIT) * 100), 100);
+
+  // Compute live operational breakdowns from leads
+  const exelthLeads = leads.filter((l) => l.brandId === 'exelth');
+  const mediaLeads = leads.filter((l) => l.brandId === 'egostix_media');
+  const exelthPct = totalLeads > 0 ? Math.round((exelthLeads.length / totalLeads) * 100) : 0;
+  const mediaPct = totalLeads > 0 ? Math.round((mediaLeads.length / totalLeads) * 100) : 0;
+
+  // Verticals
+  const techCount = leads.filter((l) => l.industry === 'Tech/AI').length;
+  const smbCount = leads.filter((l) => l.industry === 'SMB/Manufacturing').length;
+  const creatorCount = leads.filter((l) => l.industry === 'Creator/Web').length;
+  const clinicCount = leads.filter((l) => l.industry === 'Healthcare/Clinics').length;
+
+  // Stages
+  const touch1Count = leads.filter((l) => l.touchStage === 1).length;
+  const touch2Count = leads.filter((l) => l.touchStage === 2).length;
+  const touch3Count = leads.filter((l) => l.touchStage === 3).length;
+
+  // Capital Tiers
+  const seedCount = leads.filter((l) => l.capitalTier === '<10L').length;
+  const growthCount = leads.filter((l) => l.capitalTier === '>=10L').length;
+  const tier1Count = leads.filter((l) => l.score >= 75).length;
+
+  // Recent Sent Messages History & Follow-Up Stats
+  const [recentSends, setRecentSends] = useState<DirectEmailMessage[]>([]);
+  const [followUpStats, setFollowUpStats] = useState<{
+    scheduled: number;
+    sent: number;
+    replied: number;
+    storage: string;
+  }>({ scheduled: 0, sent: 0, replied: 0, storage: 'local' });
+
+  useEffect(() => {
+    fetch('/api/mail/history')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.messages) setRecentSends(data.messages);
+      })
+      .catch((err) => console.error('Failed to load recent sends', err));
+
+    fetch('/api/followups')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.stats) {
+          setFollowUpStats({
+            scheduled: data.stats.scheduled || 0,
+            sent: data.stats.sent || 0,
+            replied: data.stats.replied || 0,
+            storage: data.storage || 'local',
+          });
+        }
+      })
+      .catch((err) => console.error('Failed to load follow-up stats', err));
+  }, []);
+
+  return (
+    <div className="space-y-4">
+      {/* Compact Metric Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {/* Card 1: Monthly Quota */}
+        <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-2">
+          <div className="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+            Monthly Quota Utilization
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono text-[#0f172a]">{sentCount}</span>
+            <span className="text-xs font-mono text-[#64748b]">/ {MONTHLY_LIMIT} emails</span>
+          </div>
+          <div className="w-full bg-[#f1f5f9] h-1.5 rounded-full overflow-hidden">
+            <div
+              className="bg-[#2563eb] h-full rounded-full transition-all duration-500"
+              style={{ width: `${Math.max(quotaPercentage, 2)}%` }}
+            ></div>
+          </div>
+          <span className="text-[10px] text-[#64748b] block font-mono">
+            {MONTHLY_LIMIT - sentCount} emails remaining this cycle
+          </span>
+        </div>
+
+        {/* Card 2: Daily Pacing */}
+        <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-2">
+          <div className="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+            Daily Batch Pacing
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono text-emerald-600">30 - 45</span>
+            <span className="text-xs font-mono text-[#64748b]">per day target</span>
+          </div>
+          <p className="text-[10px] text-[#64748b]">
+            Human-paced delivery preserves 99%+ primary inbox placement.
+          </p>
+        </div>
+
+        {/* Card 3: Auto Follow-Ups & Replies */}
+        <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-2">
+          <div className="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+            Auto Follow-Ups ({followUpStats.storage})
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono text-[#2563eb]">
+              {followUpStats.scheduled}
+            </span>
+            <span className="text-xs font-mono text-[#64748b]">scheduled</span>
+          </div>
+          <div className="text-[10px] font-mono text-[#64748b] flex items-center justify-between">
+            <span>{followUpStats.sent} sent</span>
+            <span className="text-purple-700 font-semibold">{followUpStats.replied} stopped (replied)</span>
+          </div>
+        </div>
+
+        {/* Card 4: Total Leads */}
+        <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-2">
+          <div className="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+            Pipeline Lead Inventory
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold font-mono text-[#0f172a]">{totalLeads}</span>
+            <span className="text-xs font-mono text-[#64748b]">verified prospects</span>
+          </div>
+          <p className="text-[10px] text-[#64748b] flex items-center gap-1 font-medium">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            {tier1Count} Tier-1 Qualified (Score ≥ 75)
+          </p>
+        </div>
+      </div>
+
+      {/* Operational Breakdown Grid: Brand & Vertical Distribution + Stage & Capital Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        
+        {/* Panel 1: Brand & Vertical Allocation */}
+        <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a] flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#2563eb]" /> Brand & Vertical Allocation
+            </h3>
+            <span className="text-[11px] font-mono text-[#64748b]">
+              {totalLeads} Total Prospects
+            </span>
+          </div>
+
+          {/* Dual-Brand Proportional Ratio Bar */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-teal-800 flex items-center gap-1">
+                <Stethoscope className="w-3.5 h-3.5 text-teal-600" /> Exelth Clinics ({exelthLeads.length})
+              </span>
+              <span className="font-semibold text-blue-900 flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-blue-600" /> Egostix Media ({mediaLeads.length})
+              </span>
+            </div>
+            
+            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+              <div
+                className="bg-teal-600 h-full transition-all duration-500"
+                style={{ width: `${totalLeads > 0 ? exelthPct : 50}%` }}
+                title={`Exelth: ${exelthPct}%`}
+              ></div>
+              <div
+                className="bg-[#0f172a] h-full transition-all duration-500"
+                style={{ width: `${totalLeads > 0 ? mediaPct : 50}%` }}
+                title={`Egostix Media: ${mediaPct}%`}
+              ></div>
+            </div>
+
+            <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+              <span>{exelthPct}% Healthcare Routing</span>
+              <span>{mediaPct}% Digital Services Routing</span>
+            </div>
+          </div>
+
+          {/* Vertical Distribution Breakdown */}
+          <div className="pt-2 border-t border-slate-100 space-y-2 text-xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              Vertical Breakdown
+            </span>
+            
+            <div className="space-y-1.5 font-mono text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">Tech / AI Engineering (62011)</span>
+                <span className="font-bold text-slate-900">{techCount} leads</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">Healthcare Clinics / QMS (86909)</span>
+                <span className="font-bold text-teal-700">{clinicCount} leads</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">SMB / Precision Manufacturing (28111)</span>
+                <span className="font-bold text-slate-900">{smbCount} leads</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">Creator Media & Visuals (59111)</span>
+                <span className="font-bold text-slate-900">{creatorCount} leads</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Panel 2: Pipeline Stages & Capital Tiers */}
+        <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a] flex items-center gap-2">
+              <Layers className="w-4 h-4 text-[#2563eb]" /> Sequence Stages & Valuation Tiers
+            </h3>
+            <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
+              Ready for Send
+            </span>
+          </div>
+
+          {/* Touch Stage Distribution */}
+          <div className="space-y-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              Active Touch Stage Distribution
+            </span>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 space-y-0.5">
+                <span className="text-[10px] text-slate-500 font-medium block">Touch 1 (Hook)</span>
+                <span className="text-lg font-bold font-mono text-[#0f172a]">{touch1Count}</span>
+                <span className="text-[9px] text-slate-400 block font-mono">Teardown Offer</span>
+              </div>
+
+              <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 space-y-0.5">
+                <span className="text-[10px] text-slate-500 font-medium block">Touch 2 (Demo)</span>
+                <span className="text-lg font-bold font-mono text-[#0f172a]">{touch2Count}</span>
+                <span className="text-[9px] text-slate-400 block font-mono">ROI Metric</span>
+              </div>
+
+              <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 space-y-0.5">
+                <span className="text-[10px] text-slate-500 font-medium block">Touch 3 (Breakup)</span>
+                <span className="text-lg font-bold font-mono text-[#0f172a]">{touch3Count}</span>
+                <span className="text-[9px] text-slate-400 block font-mono">Close File</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Capital Valuation Distribution */}
+          <div className="pt-2 border-t border-slate-100 space-y-2 text-xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              Authorized Capital Brackets
+            </span>
+
+            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+              <div className="p-2 rounded bg-amber-50/60 border border-amber-200/80 flex items-center justify-between">
+                <div>
+                  <span className="text-amber-900 font-bold block text-[11px]">&lt; ₹10L Seed Tier</span>
+                  <span className="text-amber-700 text-[10px]">Lean Launch Scope</span>
+                </div>
+                <span className="text-base font-bold text-amber-950">{seedCount}</span>
+              </div>
+
+              <div className="p-2 rounded bg-blue-50/60 border border-blue-200/80 flex items-center justify-between">
+                <div>
+                  <span className="text-blue-900 font-bold block text-[11px]">≥ ₹10L Growth Tier</span>
+                  <span className="text-blue-700 text-[10px]">Production Architecture</span>
+                </div>
+                <span className="text-base font-bold text-blue-950">{growthCount}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Outbound Dispatches Activity Log */}
+      <div className="bg-white rounded-lg border border-[#e2e8f0] shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-[#e2e8f0] flex items-center justify-between">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a] flex items-center gap-2">
+              <SendHorizontal className="w-4 h-4 text-[#2563eb]" /> Recent Outbound Dispatch Log
+            </h3>
+            <p className="text-[11px] text-[#64748b] mt-0.5">
+              Live dispatches executed through Resend API across both batch pipeline and direct mailbox.
+            </p>
+          </div>
+          <span className="font-mono text-xs font-bold text-[#0f172a] bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
+            {recentSends.length} Dispatches Recorded
+          </span>
+        </div>
+
+        {recentSends.length === 0 ? (
+          <div className="p-8 text-center text-slate-400 text-xs">
+            No outbound dispatches recorded yet this session.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                <tr>
+                  <th className="py-2.5 px-4">Recipient</th>
+                  <th className="py-2.5 px-4">Subject</th>
+                  <th className="py-2.5 px-4 hidden md:table-cell">Sender Identity</th>
+                  <th className="py-2.5 px-4 font-mono text-[11px] hidden sm:table-cell">Resend ID</th>
+                  <th className="py-2.5 px-4 text-right">Status / Timestamp</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentSends.slice(0, 5).map((send) => (
+                  <tr key={send.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-2.5 px-4 font-mono font-medium text-slate-900 truncate max-w-[160px]">
+                      {send.to.join(', ')}
+                    </td>
+                    <td className="py-2.5 px-4 font-semibold text-slate-800 truncate max-w-[200px]">
+                      {send.subject}
+                    </td>
+                    <td className="py-2.5 px-4 text-[11px] text-slate-700 font-mono truncate max-w-[220px] hidden md:table-cell">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded font-mono shrink-0 ${
+                            send.brandId === 'exelth'
+                              ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                              : send.brandId === 'sandbox'
+                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                              : 'bg-blue-50 text-blue-800 border border-blue-200'
+                          }`}
+                        >
+                          {send.brandId === 'exelth' ? 'Exelth' : send.brandId === 'sandbox' ? 'Sandbox' : 'Media'}
+                        </span>
+                        <span className="truncate">{send.from}</span>
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-4 font-mono text-[10px] text-blue-600 truncate max-w-[120px] hidden sm:table-cell">
+                      {send.resendId}
+                    </td>
+                    <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold uppercase">
+                        <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                        {send.status}
+                      </span>
+                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                        {new Date(send.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

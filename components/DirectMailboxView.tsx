@@ -1,0 +1,658 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  Trash2,
+  ChevronDown,
+  ShieldCheck,
+  Clock,
+} from 'lucide-react';
+import { Lead, DirectEmailMessage, BrandId, FollowUpJob } from '@/lib/types';
+import {
+  SequenceTemplateItem,
+  interpolateTemplateVariables,
+} from '@/lib/template-store';
+import { getBrandConfig, buildCustomFromAddress } from '@/lib/brands';
+import { useOutbound } from '@/components/OutboundProvider';
+import MailboxSubRail from '@/components/mailbox/MailboxSubRail';
+import MailboxPreview from '@/components/mailbox/MailboxPreview';
+import SentDispatchesTable from '@/components/mailbox/SentDispatchesTable';
+import FollowUpQueueTable from '@/components/mailbox/FollowUpQueueTable';
+import MailboxAnalyticsStrip from '@/components/mailbox/MailboxAnalyticsStrip';
+
+export default function DirectMailboxView() {
+  const {
+    selectedSender,
+    activeBrand,
+    customPrefix,
+    leads,
+    folders,
+    templates,
+    sentCount,
+    domainInfo,
+    refreshQuotaStats,
+    refreshLeads,
+  } = useOutbound();
+
+  const isMockMode = domainInfo ? domainInfo.isMock : true;
+
+  const [activeTab, setActiveTab] = useState<'compose' | 'sent' | 'followups'>('compose');
+  const [useSandboxFrom, setUseSandboxFrom] = useState(false);
+
+  const [recipientInput, setRecipientInput] = useState('');
+  const [recipients, setRecipients] = useState<string[]>([]);
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [showCc, setShowCc] = useState(false);
+  const [ccInput, setCcInput] = useState('');
+  const [showBcc, setShowBcc] = useState(false);
+  const [bccInput, setBccInput] = useState('');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [showLeadPicker, setShowLeadPicker] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
+  const [autoFollowUp, setAutoFollowUp] = useState(true);
+
+  const [templateBrandTab, setTemplateBrandTab] = useState<BrandId>(activeBrand);
+  const [selectedMailboxFolder, setSelectedMailboxFolder] = useState<string>('ALL');
+
+  const [isSending, setIsSending] = useState(false);
+  const [sendResult, setSendResult] = useState<{
+    success: boolean;
+    message: string;
+    resendId?: string;
+  } | null>(null);
+
+  const [sentHistory, setSentHistory] = useState<DirectEmailMessage[]>([]);
+  const [followUpJobs, setFollowUpJobs] = useState<FollowUpJob[]>([]);
+  const [followUpStorage, setFollowUpStorage] = useState<'supabase' | 'local'>('local');
+  const [isProcessingFollowUps, setIsProcessingFollowUps] = useState(false);
+  const [followUpBanner, setFollowUpBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTemplateBrandTab(activeBrand);
+    setSelectedMailboxFolder('ALL');
+  }, [activeBrand]);
+
+  const brandConfig = getBrandConfig(activeBrand);
+  const customFrom = buildCustomFromAddress(activeBrand, selectedSender.name, customPrefix);
+  const activeFromEmail = useSandboxFrom
+    ? 'Egostix Test <onboarding@resend.dev>'
+    : customFrom.formatted;
+  const activeReplyTo = brandConfig.senders[selectedSender.id]?.replyTo || selectedSender.replyToEmail;
+
+  const templateList: SequenceTemplateItem[] = Object.values(templates);
+  const brandFolders = folders.filter((f) => f.brandId === templateBrandTab);
+  const visibleTemplates = templateList.filter(
+    (t) => t.brandId === templateBrandTab && (t.subject || t.body)
+  );
+  const curatedTemplates = visibleTemplates.filter(
+    (t) => selectedMailboxFolder === 'ALL' || t.folderId === selectedMailboxFolder
+  );
+
+  const fetchSentHistory = useCallback(async () => {
+    try {
+      const res = await fetch('/api/mail/history');
+      const data = await res.json();
+      if (data.messages) setSentHistory(data.messages);
+    } catch (err) {
+      console.error('Failed to load sent history', err);
+    }
+  }, []);
+
+  const fetchFollowUps = useCallback(async () => {
+    try {
+      const res = await fetch('/api/followups');
+      const data = await res.json();
+      if (data.jobs) setFollowUpJobs(data.jobs);
+      if (data.storage) setFollowUpStorage(data.storage);
+    } catch (err) {
+      console.error('Failed to load follow-ups', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSentHistory();
+    fetchFollowUps();
+  }, [fetchSentHistory, fetchFollowUps]);
+
+  const handleAddRecipient = (emailToAdd: string) => {
+    const clean = emailToAdd.trim().replace(/,/g, '');
+    if (clean && !recipients.includes(clean)) {
+      setRecipients((prev) => [...prev, clean]);
+      setRecipientInput('');
+      const matched = leads.find((l) => l.email.toLowerCase() === clean.toLowerCase());
+      if (matched) setSelectedLead(matched);
+    }
+  };
+
+  const handleKeyDownRecipient = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      handleAddRecipient(recipientInput);
+    } else if (e.key === 'Backspace' && !recipientInput && recipients.length > 0) {
+      setRecipients((prev) => prev.slice(0, -1));
+    }
+  };
+
+  const pickLeadAsRecipient = (lead: Lead) => {
+    if (!recipients.includes(lead.email)) {
+      setRecipients((prev) => [...prev, lead.email]);
+    }
+    setSelectedLead(lead);
+    setTemplateBrandTab(lead.brandId);
+    setShowLeadPicker(false);
+  };
+
+  const applyTemplate = (template: SequenceTemplateItem) => {
+    const brand = getBrandConfig(template.brandId);
+    const brandSender = brand.senders[selectedSender.id] || brand.senders.titas;
+
+    const vars: Record<string, string> = {
+      '{{founder_first_name}}': selectedLead?.founderName
+        ? selectedLead.founderName.split(' ')[0]
+        : 'there',
+      '{{company_name}}': selectedLead?.companyName || 'your company',
+      '{{domain}}': selectedLead?.domain || 'your website',
+      '{{city}}': selectedLead?.rocName || 'your city',
+      '{{sender_name}}': selectedSender.name,
+      '{{sender_role}}': brandSender?.role || selectedSender.role || 'Co-Founder',
+      '{{sender_website}}': brand.website,
+    };
+
+    setSubject(interpolateTemplateVariables(template.subject, vars));
+    setBody(interpolateTemplateVariables(template.body, vars));
+    setActiveTab('compose');
+  };
+
+  const handleDragStart = (e: React.DragEvent, template: SequenceTemplateItem) => {
+    e.dataTransfer.setData(
+      'application/json',
+      JSON.stringify({
+        id: template.id,
+        brandId: template.brandId,
+        subject: template.subject,
+        body: template.body,
+        touchStage: template.touchStage,
+      })
+    );
+    e.dataTransfer.setData('text/plain', template.body);
+  };
+
+  const handleDropOnBody = (e: React.DragEvent) => {
+    e.preventDefault();
+    const jsonStr = e.dataTransfer.getData('application/json');
+    if (jsonStr) {
+      try {
+        applyTemplate(JSON.parse(jsonStr) as SequenceTemplateItem);
+        return;
+      } catch {}
+    }
+    const rawText = e.dataTransfer.getData('text/plain');
+    if (rawText) setBody(rawText);
+  };
+
+  const handleDropOnSubject = (e: React.DragEvent) => {
+    e.preventDefault();
+    const jsonStr = e.dataTransfer.getData('application/json');
+    if (jsonStr) {
+      try {
+        applyTemplate(JSON.parse(jsonStr) as SequenceTemplateItem);
+      } catch {}
+    }
+  };
+
+  const handleSendEmail = async (overrideToSandbox = false) => {
+    const finalRecipients = recipientInput.trim()
+      ? [...recipients, recipientInput.trim()]
+      : recipients;
+
+    if (finalRecipients.length === 0) {
+      setSendResult({ success: false, message: 'Enter at least one recipient email.' });
+      return;
+    }
+    if (!subject.trim() || !body.trim()) {
+      setSendResult({ success: false, message: 'Subject and message body are required.' });
+      return;
+    }
+
+    setIsSending(true);
+    setSendResult(null);
+
+    const fromAddress = overrideToSandbox ? 'Egostix Test <onboarding@resend.dev>' : activeFromEmail;
+
+    try {
+      const res = await fetch('/api/mail/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: finalRecipients,
+          subject,
+          content: body,
+          from: fromAddress,
+          replyTo: activeReplyTo,
+          cc: ccInput ? ccInput.split(',').map((s) => s.trim()).filter(Boolean) : [],
+          bcc: bccInput ? bccInput.split(',').map((s) => s.trim()).filter(Boolean) : [],
+          format: 'plain',
+          brandId: overrideToSandbox || useSandboxFrom ? 'sandbox' : activeBrand,
+          senderFounder: selectedSender.id,
+          autoFollowUp,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        setSendResult({ success: false, message: data.error || 'Failed to dispatch email.' });
+      } else {
+        const fuNote =
+          data.scheduledFollowUpsCount > 0
+            ? ` • ${data.scheduledFollowUpsCount} auto follow-up(s) scheduled (+3d, +7d).`
+            : '';
+        setSendResult({
+          success: true,
+          message: (data.message || 'Email dispatched.') + fuNote,
+          resendId: data.resendId,
+        });
+        fetchSentHistory();
+        fetchFollowUps();
+        refreshQuotaStats();
+        refreshLeads();
+        setRecipients([]);
+        setRecipientInput('');
+        setSubject('');
+        setBody('');
+        setSelectedLead(null);
+      }
+    } catch (err: any) {
+      setSendResult({ success: false, message: err.message || 'Network request failed.' });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleMarkReplied = async (email: string) => {
+    try {
+      const res = await fetch('/api/leads/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, status: 'replied' }),
+      });
+      const data = await res.json();
+      setFollowUpBanner(data.message || 'Marked as replied.');
+      fetchFollowUps();
+      refreshLeads();
+    } catch (err) {
+      console.error('Failed to mark replied', err);
+    }
+  };
+
+  const handleCancelJob = async (jobId: string) => {
+    await fetch('/api/followups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'cancel_job', jobId }),
+    });
+    fetchFollowUps();
+  };
+
+  const handleProcessFollowUps = async (forceAll = false) => {
+    setIsProcessingFollowUps(true);
+    setFollowUpBanner(null);
+    try {
+      const res = await fetch('/api/followups/process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forceAll }),
+      });
+      const data = await res.json();
+      setFollowUpBanner(data.message || 'Follow-up queue processed.');
+      fetchFollowUps();
+      fetchSentHistory();
+      refreshQuotaStats();
+      refreshLeads();
+    } catch (err: any) {
+      setFollowUpBanner(err.message || 'Failed to process follow-ups.');
+    } finally {
+      setIsProcessingFollowUps(false);
+    }
+  };
+
+  const scheduledFollowUpCount = followUpJobs.filter((j) => j.status === 'scheduled').length;
+  const repliedFollowUpCount = followUpJobs.filter((j) => j.status === 'replied').length;
+
+  return (
+    <div className="space-y-4">
+      <MailboxAnalyticsStrip
+        sentCount={sentCount}
+        directSentCount={sentHistory.length}
+        scheduledFollowUps={scheduledFollowUpCount}
+        repliedCount={repliedFollowUpCount}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <MailboxSubRail
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          if (tab === 'sent') fetchSentHistory();
+          if (tab === 'followups') fetchFollowUps();
+        }}
+        sentCount={sentHistory.length}
+        scheduledFollowUpCount={scheduledFollowUpCount}
+        templateBrandTab={templateBrandTab}
+        setTemplateBrandTab={setTemplateBrandTab}
+        selectedMailboxFolder={selectedMailboxFolder}
+        setSelectedMailboxFolder={setSelectedMailboxFolder}
+        brandFolders={brandFolders}
+        curatedTemplates={curatedTemplates}
+        onApplyTemplate={applyTemplate}
+        onDragStartTemplate={handleDragStart}
+      />
+
+      <div className="lg:col-span-9">
+        {activeTab === 'compose' && (
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div className={showPreview ? 'xl:col-span-7' : 'xl:col-span-12'}>
+              <div className="bg-white rounded-xl border border-[#e2e8f0] shadow-xs overflow-hidden flex flex-col">
+                <div className="bg-[#f8fafc] px-3.5 py-2 border-b border-[#e2e8f0] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-[#0f172a]">New Message</span>
+                    <span
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold ${
+                        activeBrand === 'exelth'
+                          ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                          : 'bg-blue-50 text-blue-800 border border-blue-200'
+                      }`}
+                    >
+                      {brandConfig.name}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPreview(!showPreview)}
+                    className={`text-[11px] px-2 py-0.5 rounded border transition-colors flex items-center gap-1 ${
+                      showPreview
+                        ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
+                        : 'bg-white text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>{showPreview ? 'Hide Preview' : 'Preview'}</span>
+                  </button>
+                </div>
+
+                <div className="p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-center border-b border-slate-100 pb-2 gap-2">
+                    <span className="w-14 text-[#64748b] font-medium shrink-0">From:</span>
+                    <div className="flex-1 flex items-center justify-between gap-2 min-w-0">
+                      <span className="font-mono text-[11px] font-semibold text-[#0f172a] truncate">
+                        {activeFromEmail}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUseSandboxFrom(!useSandboxFrom)}
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded border shrink-0 transition-colors ${
+                          useSandboxFrom
+                            ? 'bg-amber-50 text-amber-800 border-amber-200 font-semibold'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {useSandboxFrom ? 'Using Sandbox' : 'Use Sandbox'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start border-b border-slate-100 pb-2 gap-2">
+                    <span className="w-14 text-[#64748b] font-medium shrink-0 pt-1">To:</span>
+                    <div className="flex-1 flex flex-wrap items-center gap-1.5 min-w-0">
+                      {recipients.map((email, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1 bg-slate-100 text-[#0f172a] px-2 py-0.5 rounded-full text-[11px] font-mono border border-slate-200"
+                        >
+                          <span>{email}</span>
+                          <button
+                            type="button"
+                            onClick={() => setRecipients((prev) => prev.filter((_, i) => i !== idx))}
+                            className="text-slate-400 hover:text-slate-600"
+                            aria-label={`Remove ${email}`}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+
+                      <input
+                        type="email"
+                        placeholder={
+                          recipients.length === 0 ? 'Type recipient email & press Enter...' : 'Add email...'
+                        }
+                        value={recipientInput}
+                        onChange={(e) => setRecipientInput(e.target.value)}
+                        onKeyDown={handleKeyDownRecipient}
+                        className="flex-1 min-w-[140px] py-0.5 text-xs focus:outline-none bg-transparent text-[#0f172a]"
+                      />
+
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#64748b]">
+                        {!showCc && (
+                          <button type="button" onClick={() => setShowCc(true)} className="hover:text-blue-600">
+                            Cc
+                          </button>
+                        )}
+                        {!showBcc && (
+                          <button type="button" onClick={() => setShowBcc(true)} className="hover:text-blue-600">
+                            Bcc
+                          </button>
+                        )}
+
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setShowLeadPicker(!showLeadPicker)}
+                            className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-semibold bg-blue-50 px-2 py-0.5 rounded border border-blue-200 text-[10px]"
+                          >
+                            <span>+ Pick Lead</span>
+                            <ChevronDown className="w-2.5 h-2.5" />
+                          </button>
+
+                          {showLeadPicker && (
+                            <div className="absolute right-0 top-full mt-1 w-64 bg-white border border-[#e2e8f0] rounded-lg shadow-lg z-30 max-h-56 overflow-y-auto p-1 text-xs">
+                              <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">
+                                Pipeline Leads ({leads.length})
+                              </div>
+                              {leads.length === 0 ? (
+                                <div className="p-3 text-center text-slate-400 text-xs">
+                                  No leads loaded.
+                                </div>
+                              ) : (
+                                leads.map((l) => (
+                                  <button
+                                    key={l.id}
+                                    type="button"
+                                    onClick={() => pickLeadAsRecipient(l)}
+                                    className="w-full text-left p-1.5 hover:bg-slate-50 rounded text-xs space-y-0.5 transition-colors"
+                                  >
+                                    <strong className="text-[#0f172a] block truncate">{l.companyName}</strong>
+                                    <span className="text-[#64748b] text-[10px] block truncate">
+                                      {l.founderName} • {l.email}
+                                    </span>
+                                  </button>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {showCc && (
+                    <div className="flex items-center border-b border-slate-100 pb-2 gap-2">
+                      <span className="w-14 text-[#64748b] font-medium shrink-0">Cc:</span>
+                      <input
+                        type="text"
+                        placeholder="Cc emails (comma separated)..."
+                        value={ccInput}
+                        onChange={(e) => setCcInput(e.target.value)}
+                        className="flex-1 py-0.5 text-xs focus:outline-none bg-transparent text-[#0f172a]"
+                      />
+                    </div>
+                  )}
+
+                  {showBcc && (
+                    <div className="flex items-center border-b border-slate-100 pb-2 gap-2">
+                      <span className="w-14 text-[#64748b] font-medium shrink-0">Bcc:</span>
+                      <input
+                        type="text"
+                        placeholder="Bcc emails (comma separated)..."
+                        value={bccInput}
+                        onChange={(e) => setBccInput(e.target.value)}
+                        className="flex-1 py-0.5 text-xs focus:outline-none bg-transparent text-[#0f172a]"
+                      />
+                    </div>
+                  )}
+
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={handleDropOnSubject}
+                    className="flex items-center border-b border-slate-100 pb-2 gap-2"
+                  >
+                    <span className="w-14 text-[#64748b] font-medium shrink-0">Subject:</span>
+                    <input
+                      type="text"
+                      placeholder="Subject line (or drop sequence template here)..."
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      className="flex-1 py-0.5 text-xs font-semibold focus:outline-none bg-transparent text-[#0f172a]"
+                    />
+                  </div>
+
+                  <div onDragOver={(e) => e.preventDefault()} onDrop={handleDropOnBody} className="pt-1">
+                    <textarea
+                      rows={11}
+                      placeholder="Compose message here, or click / drag a template from the left sub-rail..."
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      className="w-full resize-y text-xs text-[#0f172a] focus:outline-none bg-transparent font-sans leading-relaxed border-0 p-0"
+                    />
+                  </div>
+                </div>
+
+                {sendResult && (
+                  <div
+                    className={`mx-3.5 mb-2.5 p-2.5 rounded-lg text-xs flex items-center gap-2 ${
+                      sendResult.success
+                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {sendResult.success ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                    )}
+                    <span>{sendResult.message}</span>
+                  </div>
+                )}
+
+                <div className="bg-[#f8fafc] px-3.5 py-2.5 border-t border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSendEmail(false)}
+                      disabled={isSending}
+                      className={`py-1.5 px-4 rounded-lg font-bold text-xs flex items-center gap-1.5 text-white shadow-xs transition-all ${
+                        isSending ? 'bg-slate-400 cursor-not-allowed' : 'bg-[#2563eb] hover:bg-[#1d4ed8]'
+                      }`}
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isSending ? 'Sending...' : 'Send'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSendEmail(true)}
+                      disabled={isSending}
+                      title="Send via onboarding@resend.dev sandbox"
+                      className="py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-[#0f172a] transition-colors flex items-center gap-1"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Sandbox</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#334155] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={autoFollowUp}
+                        onChange={(e) => setAutoFollowUp(e.target.checked)}
+                        className="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-0 cursor-pointer"
+                      />
+                      <Clock className="w-3 h-3 text-[#2563eb]" />
+                      <span>Auto Follow-Up (+3d / +7d)</span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRecipients([]);
+                        setRecipientInput('');
+                        setSubject('');
+                        setBody('');
+                        setSendResult(null);
+                        setSelectedLead(null);
+                      }}
+                      className="text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-slate-100 transition-colors"
+                      title="Discard draft"
+                      aria-label="Discard draft"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {showPreview && (
+              <MailboxPreview
+                subject={subject}
+                body={body}
+                activeFromEmail={activeFromEmail}
+                activeReplyTo={activeReplyTo}
+                recipients={recipients}
+                selectedSender={selectedSender}
+                brandConfig={brandConfig}
+                isMockMode={isMockMode}
+              />
+            )}
+          </div>
+        )}
+
+        {activeTab === 'sent' && (
+          <SentDispatchesTable sentHistory={sentHistory} onMarkReplied={handleMarkReplied} />
+        )}
+
+        {activeTab === 'followups' && (
+          <FollowUpQueueTable
+            followUpJobs={followUpJobs}
+            followUpStorage={followUpStorage}
+            scheduledFollowUpCount={scheduledFollowUpCount}
+            isProcessingFollowUps={isProcessingFollowUps}
+            followUpBanner={followUpBanner}
+            onDismissBanner={() => setFollowUpBanner(null)}
+            onProcessFollowUps={handleProcessFollowUps}
+            onMarkReplied={handleMarkReplied}
+            onCancelJob={handleCancelJob}
+          />
+        )}
+      </div>
+      </div>
+    </div>
+  );
+}

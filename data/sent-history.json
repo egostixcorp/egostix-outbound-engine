@@ -1,0 +1,34 @@
+[
+  {
+    "id": "sent-1764259834120",
+    "resendId": "01a21db4-89ce-7ab2-b883-92fe88231c44",
+    "from": "Titas from Egostix Media <titas@outreach.egostix.com>",
+    "to": [
+      "delivered@resend.dev"
+    ],
+    "replyTo": "titas@egostix.com",
+    "subject": "Egostix Media // Modern Web Surfaces Architecture",
+    "body": "Hi there,\n\nFollowing up on our launch stack discussion for production Next.js and automated outbound engines.\n\nBest regards,\nTitas\nCo-Founder & Head of Growth • Egostix Media\nhttps://media.egostix.com",
+    "format": "plain",
+    "status": "delivered",
+    "sentAt": "2026-11-27T15:24:18.000Z",
+    "brandId": "egostix_media",
+    "senderFounder": "titas"
+  },
+  {
+    "id": "sent-1764259740192",
+    "resendId": "01a21da6-7933-7b74-aa5d-37f83514f498",
+    "from": "Titas from Exelth <titas@outreach.exelth.com>",
+    "to": [
+      "onboarding@resend.dev"
+    ],
+    "replyTo": "titas@exelth.com",
+    "subject": "Eliminating clinic waiting room friction at your healthcare facility",
+    "body": "Hi there,\n\nSetting up and expanding modern clinical practices usually hits operational bottlenecks around crowded waiting rooms, reception queue coordination, and manual paper or WhatsApp appointment tracking.\n\nAt Exelth (exelth.com), we build connected healthcare infrastructure for outpatient clinics and polyclinics—combining online appointment discovery, live patient queue flow control, and visit-linked digital prescriptions into one intuitive screen.\n\nBest regards,\nTitas\nHead of Growth • Exelth (Egostix Engineering)\nhttps://exelth.com",
+    "format": "plain",
+    "status": "delivered",
+    "sentAt": "2026-11-27T15:18:45.000Z",
+    "brandId": "exelth",
+    "senderFounder": "titas"
+  }
+]

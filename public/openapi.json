@@ -1,0 +1,164 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Egostix Media Outbound Command Center API",
+    "description": "Autonomous Cold Outreach & Lead Dispatch Engine using Resend Batch API and Free DNS Subdomains for Egostix Media sales teams.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local Development Server"
+    }
+  ],
+  "paths": {
+    "/api/agent/leads": {
+      "get": {
+        "summary": "Fetch qualified MCA leads",
+        "description": "Retrieves verified Indian company founders and newly registered startups qualified by fleet-lead-engine.",
+        "operationId": "getLeads",
+        "parameters": [
+          {
+            "name": "min_score",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 75
+            },
+            "description": "Minimum ICP score (75+ is Tier-1)"
+          },
+          {
+            "name": "industry",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["Tech/AI", "SMB/Manufacturing", "Creator/Web", "Healthcare/Clinics"]
+            },
+            "description": "Filter by target industry vertical"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "sent", "replied", "all"],
+              "default": "pending"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of qualified leads"
+          }
+        }
+      }
+    },
+    "/api/agent/compose": {
+      "post": {
+        "summary": "Compose 3-touch sequence for a lead",
+        "description": "Generates personalized, high-converting cold email copy tailored to the lead's industry and incorporation details.",
+        "operationId": "composeSequence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lead_id": {
+                    "type": "string"
+                  },
+                  "touch_stage": {
+                    "type": "integer",
+                    "enum": [1, 2, 3],
+                    "default": 1
+                  }
+                },
+                "required": ["lead_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Composed subject, text, and compliant HTML preview"
+          }
+        }
+      }
+    },
+    "/api/agent/dispatch": {
+      "post": {
+        "summary": "Dispatch cold email batch via Resend",
+        "description": "Sends personalized cold outreach emails in batch via Resend Batch API from the outreach subdomain.",
+        "operationId": "dispatchBatch",
+        "parameters": [
+          {
+            "name": "x-agent-secret",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Agent authorization token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lead_ids": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Specific lead IDs to target (optional)"
+                  },
+                  "min_score": {
+                    "type": "integer",
+                    "default": 75
+                  },
+                  "industry": {
+                    "type": "string"
+                  },
+                  "touch_stage": {
+                    "type": "integer",
+                    "default": 1
+                  },
+                  "dry_run": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "max_limit": {
+                    "type": "integer",
+                    "default": 25
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispatch summary and recipient verification"
+          }
+        }
+      }
+    },
+    "/api/agent/stats": {
+      "get": {
+        "summary": "Check pipeline and quota stats",
+        "description": "Returns counts of pending, sent, and replied leads alongside Resend free tier quota health.",
+        "operationId": "getStats",
+        "responses": {
+          "200": {
+            "description": "Pipeline metrics"
+          }
+        }
+      }
+    }
+  }
+}
