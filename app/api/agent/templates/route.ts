@@ -65,19 +65,13 @@ export async function POST(request: Request) {
     const folders = readJsonFile<CampaignFolder[]>(FOLDERS_FILE, []);
     const templates = readJsonFile<Record<string, SequenceTemplateItem>>(TEMPLATES_FILE, {});
 
-    const slug = folderName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 32);
-
     let folder = folders.find(
       (f) => f.brandId === brandId && (f.id === body.folder_id || f.name.toLowerCase() === folderName.toLowerCase())
     );
 
     if (!folder) {
       folder = {
-        id: body.folder_id || `${slug || 'angle'}-${Date.now().toString(36)}`,
+        id: body.folder_id || crypto.randomUUID(),
         brandId,
         name: folderName,
         description: (body.description || '').trim(),

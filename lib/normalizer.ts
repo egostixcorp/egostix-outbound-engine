@@ -200,7 +200,7 @@ export function parseSpreadsheetBuffer(buffer: ArrayBuffer): {
 
 export function convertNormalizedToLeads(normalizedList: NormalizedResult[]): Lead[] {
   return normalizedList.map((item, index) => ({
-    id: `import-${Date.now()}-${index}`,
+    id: globalThis.crypto.randomUUID(),
     cin: item.original.cin || `U62011KA2026PTC${100000 + index}`,
     companyName: item.clean.companyName,
     founderName: item.clean.founderName,

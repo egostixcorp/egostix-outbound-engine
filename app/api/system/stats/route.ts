@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getSentMessages } from '@/lib/sent-store';
 import { getLeads } from '@/lib/leads-store';
+import { fetchLeadsFromSupabase, fetchSentMessagesFromSupabase } from '@/lib/supabase-sync';
 
 export async function GET() {
-  const sentMessages = getSentMessages();
-  const leads = getLeads();
+  const [remoteSent, remoteLeads] = await Promise.all([
+    fetchSentMessagesFromSupabase(),
+    fetchLeadsFromSupabase(),
+  ]);
+  const sentMessages = remoteSent !== null ? remoteSent : getSentMessages();
+  const leads = remoteLeads !== null ? remoteLeads : getLeads();
 
   const totalSentCount = sentMessages.length;
   const monthlyLimit = 3000;

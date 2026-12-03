@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       const sentAt = new Date().toISOString();
 
       addSentMessage({
-        id: `sent-fu-${Date.now()}-${job.touchStage}`,
+        id: crypto.randomUUID(),
         resendId,
         from: job.fromEmail,
         to: [job.recipientEmail],

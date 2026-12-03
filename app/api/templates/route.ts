@@ -9,6 +9,7 @@ import {
   syncFolderToSupabase,
   deleteFolderFromSupabase,
   syncTemplateToSupabase,
+  fetchTemplatesAndFoldersFromSupabase,
 } from '@/lib/supabase-sync';
 import { BrandId } from '@/lib/types';
 
@@ -29,8 +30,14 @@ export async function GET(request: Request) {
   const folderId = searchParams.get('folderId');
   const touchStageStr = searchParams.get('touchStage');
 
-  const templates = getStoredTemplates();
-  const folders = getStoredFolders();
+  const remote = await fetchTemplatesAndFoldersFromSupabase();
+  const templates = remote && Object.keys(remote.templates).length > 0 ? remote.templates : getStoredTemplates();
+  const folders = remote && remote.folders.length > 0 ? remote.folders : getStoredFolders();
+
+  if (remote && remote.folders.length > 0) {
+    writeJsonFile(FOLDERS_FILE, remote.folders);
+    writeJsonFile(TEMPLATES_FILE, remote.templates);
+  }
 
   if (brandId && folderId && touchStageStr) {
     const touchStage = parseInt(touchStageStr, 10) as 1 | 2 | 3;
@@ -55,13 +62,8 @@ export async function POST(request: Request) {
 
     if (action === 'create_folder' && folder?.name) {
       const folders = getStoredFolders();
-      const slug = folder.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 32);
       const newFolder: CampaignFolder = {
-        id: folder.id || `${slug || 'angle'}-${Date.now().toString(36)}`,
+        id: folder.id || crypto.randomUUID(),
         brandId: folder.brandId || 'egostix_media',
         name: folder.name.trim(),
         description: (folder.description || '').trim(),

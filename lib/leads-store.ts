@@ -1,6 +1,6 @@
 import { Lead } from './types';
 import { readJsonFile, writeJsonFile } from './storage/file-db';
-import { syncLeadsToSupabase } from './supabase-sync';
+import { syncLeadsToSupabase, deleteAllLeadsInSupabase } from './supabase-sync';
 
 const LEADS_FILE = 'leads.json';
 
@@ -61,9 +61,11 @@ export function addLeads(newLeads: Lead[]): void {
 
 export function clearLeads(): Lead[] {
   writeJsonFile(LEADS_FILE, []);
+  void deleteAllLeadsInSupabase();
   return [];
 }
 
 export function resetLeads(): void {
   writeJsonFile(LEADS_FILE, []);
+  void deleteAllLeadsInSupabase();
 }

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getLeads, addLeads, clearLeads } from '@/lib/leads-store';
+import { fetchLeadsFromSupabase } from '@/lib/supabase-sync';
+import { writeJsonFile } from '@/lib/storage/file-db';
 import { IndustryCategory } from '@/lib/types';
 
 export async function GET(request: Request) {
@@ -8,7 +10,11 @@ export async function GET(request: Request) {
   const minScore = parseInt(searchParams.get('minScore') || '0', 10);
   const status = searchParams.get('status');
 
-  let leads = getLeads();
+  const remoteLeads = await fetchLeadsFromSupabase();
+  let leads = remoteLeads !== null ? remoteLeads : getLeads();
+  if (remoteLeads !== null && remoteLeads.length > 0) {
+    writeJsonFile('leads.json', remoteLeads);
+  }
 
   if (industry) {
     leads = leads.filter((l) => l.industry === industry);

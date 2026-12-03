@@ -137,7 +137,6 @@ export async function scheduleFollowUpsForEmail(input: ScheduleFollowUpInput): P
   const delays = input.delayDays || [3, 7];
   const now = new Date();
   const nowIso = now.toISOString();
-  const baseId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
   const jobs: FollowUpJob[] = ([2, 3] as const).map((stage, idx) => {
     const days = delays[idx] ?? (stage === 2 ? 3 : 7);
@@ -145,7 +144,7 @@ export async function scheduleFollowUpsForEmail(input: ScheduleFollowUpInput): P
     const { subject, body } = buildFollowUpContent(input, stage);
 
     return {
-      id: `fu-${baseId}-t${stage}`,
+      id: crypto.randomUUID(),
       leadId: input.leadId,
       recipientEmail: input.recipientEmail.toLowerCase(),
       recipientName: input.recipientName,

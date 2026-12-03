@@ -80,7 +80,7 @@ export async function POST(request: Request) {
 
     // Record in Sent Store
     const sentRecord: DirectEmailMessage = {
-      id: `sent-${Date.now()}`,
+      id: crypto.randomUUID(),
       resendId,
       from,
       to: recipients,
