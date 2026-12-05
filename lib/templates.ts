@@ -1,5 +1,5 @@
-import { Lead, EmailTemplate, CapitalTier, BrandId } from './types';
-import { getSenderProfile, SenderProfile } from './senders';
+import { Lead, EmailTemplate, CapitalTier } from './types';
+import { getSenderProfile } from './senders';
 import { getBrandConfig, BrandConfig } from './brands';
 import { getTemplate, interpolateTemplateVariables } from './template-store';
 

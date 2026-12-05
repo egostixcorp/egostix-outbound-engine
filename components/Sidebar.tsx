@@ -6,12 +6,9 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   Users,
-  FileSpreadsheet,
   Mail,
   BarChart3,
   UserCheck,
-  Building2,
-  Stethoscope,
   SendHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
@@ -20,6 +17,7 @@ import {
 import { BrandId } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
 import { getBrandConfig, sanitizeEmailPrefix } from '@/lib/brands';
+import BrandIcon from '@/components/BrandIcon';
 
 interface SidebarProps {
   activeBrand: BrandId;
@@ -67,12 +65,6 @@ export default function Sidebar({
       label: 'Pipeline & Leads',
       icon: Users,
       badge: String(leadCount),
-    },
-    {
-      href: '/normalizer',
-      label: 'Data Normalizer',
-      icon: FileSpreadsheet,
-      badge: 'CSV',
     },
     {
       href: '/templates',
@@ -193,11 +185,7 @@ export default function Sidebar({
                   : 'bg-blue-50 border-blue-300 text-blue-700'
               }`}
             >
-              {activeBrand === 'exelth' ? (
-                <Stethoscope className="w-4 h-4" />
-              ) : (
-                <Building2 className="w-4 h-4" />
-              )}
+              <BrandIcon brandId={activeBrand} size={20} />
             </button>
 
             <button
@@ -245,7 +233,7 @@ export default function Sidebar({
                       : 'text-[#64748b] hover:text-[#0f172a]'
                   }`}
                 >
-                  <Stethoscope className="w-3 h-3 shrink-0" />
+                  <BrandIcon brandId="exelth" size={14} />
                   <span>Exelth</span>
                 </button>
                 <button
@@ -257,7 +245,7 @@ export default function Sidebar({
                       : 'text-[#64748b] hover:text-[#0f172a]'
                   }`}
                 >
-                  <Building2 className="w-3 h-3 shrink-0" />
+                  <BrandIcon brandId="egostix_media" size={14} />
                   <span>Egostix</span>
                 </button>
               </div>

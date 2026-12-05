@@ -2,22 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  BarChart3,
   CheckCircle2,
-  MailCheck,
-  Inbox,
-  AlertCircle,
-  TrendingUp,
-  Server,
-  Building2,
-  Stethoscope,
   SendHorizontal,
-  Clock,
   Layers,
-  Coins
 } from 'lucide-react';
 import { SenderProfile } from '@/lib/senders';
 import { Lead, DirectEmailMessage } from '@/lib/types';
+import BrandIcon from '@/components/BrandIcon';
 
 interface AnalyticsViewProps {
   sentCount: number;
@@ -30,8 +21,8 @@ interface AnalyticsViewProps {
 export default function AnalyticsView({
   sentCount,
   totalLeads,
-  selectedSender,
-  isMockMode = true,
+  selectedSender: _selectedSender,
+  isMockMode: _isMockMode = true,
   leads = [],
 }: AnalyticsViewProps) {
   const MONTHLY_LIMIT = 3000;
@@ -169,7 +160,7 @@ export default function AnalyticsView({
         <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#2563eb]" /> Brand & Vertical Allocation
+              <BrandIcon brandId="egostix_media" size={16} /> Brand & Vertical Allocation
             </h3>
             <span className="text-[11px] font-mono text-[#64748b]">
               {totalLeads} Total Prospects
@@ -179,11 +170,11 @@ export default function AnalyticsView({
           {/* Dual-Brand Proportional Ratio Bar */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-teal-800 flex items-center gap-1">
-                <Stethoscope className="w-3.5 h-3.5 text-teal-600" /> Exelth Clinics ({exelthLeads.length})
+              <span className="font-semibold text-teal-800 flex items-center gap-1.5">
+                <BrandIcon brandId="exelth" size={14} /> Exelth Clinics ({exelthLeads.length})
               </span>
-              <span className="font-semibold text-blue-900 flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5 text-blue-600" /> Egostix Media ({mediaLeads.length})
+              <span className="font-semibold text-blue-900 flex items-center gap-1.5">
+                <BrandIcon brandId="egostix_media" size={14} /> Egostix Media ({mediaLeads.length})
               </span>
             </div>
             

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Lead, BrandId } from '@/lib/types';
+import { Lead, BrandId, LeadActivityType } from '@/lib/types';
 import { getSenderProfile, SenderProfile } from '@/lib/senders';
 import {
   CampaignFolder,
@@ -41,6 +41,11 @@ interface OutboundContextValue {
   refreshAll: () => Promise<void>;
   signOut: () => Promise<void>;
   commitImportedLeads: (newLeads: Lead[]) => Promise<void>;
+  updateLead: (
+    id: string,
+    updates: Partial<Lead>,
+    activity?: { type: LeadActivityType; note?: string }
+  ) => Promise<Lead | null>;
   clearLeads: () => Promise<void>;
   markLeadReplied: (lead: Lead) => Promise<void>;
 }
@@ -194,6 +199,28 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
     setLeads((prev) => [...newLeads, ...prev]);
   };
 
+  const updateLead = async (
+    id: string,
+    updates: Partial<Lead>,
+    activity?: { type: LeadActivityType; note?: string }
+  ): Promise<Lead | null> => {
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, updates, activity }),
+      });
+      const data = await res.json();
+      if (data.lead) {
+        setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
+        return data.lead;
+      }
+    } catch (err) {
+      console.error('Failed to update lead', err);
+    }
+    return null;
+  };
+
   const clearLeads = async () => {
     setLoadingLeads(true);
     try {
@@ -256,6 +283,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
         refreshAll,
         signOut,
         commitImportedLeads,
+        updateLead,
         clearLeads,
         markLeadReplied,
       }}

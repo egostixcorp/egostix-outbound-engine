@@ -24,10 +24,15 @@ export async function POST(request: Request) {
 
     const senderProfile = getSenderProfile(senderId);
     const allLeads = getLeads();
-    const targetLeads = allLeads.filter((l) => leadIds.includes(l.id));
+    const targetLeads = allLeads.filter(
+      (l) => leadIds.includes(l.id) && Boolean(l.email && l.email.includes('@'))
+    );
 
     if (targetLeads.length === 0) {
-      return NextResponse.json({ error: 'No matching leads found.' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'No email-ready leads found in selection (Social/DM-only leads have no email).' },
+        { status: 404 }
+      );
     }
 
     const cappedLeads = targetLeads.slice(0, 100);

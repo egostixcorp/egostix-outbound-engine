@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     } = await request.json();
 
     const senderProfile = getSenderProfile(sender_id);
-    let targetLeads = getLeads();
+    let targetLeads = getLeads().filter((l) => Boolean(l.email && l.email.includes('@')));
 
     if (Array.isArray(lead_ids) && lead_ids.length > 0) {
       targetLeads = targetLeads.filter((l) => lead_ids.includes(l.id));

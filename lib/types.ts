@@ -3,6 +3,24 @@ import { BrandId } from './brands';
 export type { BrandId };
 export type IndustryCategory = 'Tech/AI' | 'SMB/Manufacturing' | 'Creator/Web' | 'Healthcare/Clinics';
 export type CapitalTier = '<10L' | '>=10L';
+export type LeadChannel = 'email_ready' | 'social_dm_only';
+export type CrmStage = 'new' | 'email_sent' | 'dm_sent' | 'replied' | 'won' | 'opted_out';
+export type LeadActivityType =
+  | 'email_sent'
+  | 'linkedin_dm'
+  | 'social_dm'
+  | 'pitch_copied'
+  | 'edited'
+  | 'replied'
+  | 'stage_changed';
+
+export interface LeadActivity {
+  id: string;
+  type: LeadActivityType;
+  note?: string;
+  timestamp: string;
+}
+
 export type ActiveView = 'pipeline' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
 
 export interface DirectEmailMessage {
@@ -42,6 +60,25 @@ export interface Lead {
   repliedAt?: string;
   touchStage: 1 | 2 | 3;
   senderId?: 'arun' | 'titas';
+  // Enriched outreach & signal fields (e.g. local/Vastu/construction sheets)
+  sheetName?: string;
+  rawRow?: Record<string, string>;
+  phone?: string;
+  website?: string;
+  socialHandle?: string;
+  locality?: string;
+  rawCategory?: string;
+  sourceNotes?: string;
+  signalGap?: string;
+  recommendedOffer?: string;
+  pitchAngle?: string;
+  contactChannel?: LeadChannel;
+  crmStage?: CrmStage;
+  activities?: LeadActivity[];
+  importBatchId?: string;
+  importFileName?: string;
+  importedAt?: string;
+  updatedAt?: string;
   // Optional raw values preserved from CSV/XLSX import
   rawCompanyName?: string;
   rawFounderName?: string;
@@ -86,6 +123,18 @@ export interface NormalizedResult {
     firstName: string;
     email: string;
     domain: string;
+    sheetName?: string;
+    rawRow?: Record<string, string>;
+    phone?: string;
+    website?: string;
+    socialHandle?: string;
+    locality?: string;
+    rawCategory?: string;
+    sourceNotes?: string;
+    signalGap?: string;
+    recommendedOffer?: string;
+    pitchAngle?: string;
+    contactChannel: LeadChannel;
     capital: number;
     capitalTier: CapitalTier;
     industry: IndustryCategory;

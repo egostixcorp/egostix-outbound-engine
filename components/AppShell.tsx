@@ -3,10 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Stethoscope, Building2, Download, Cloud, LogOut, Lock } from 'lucide-react';
+import { Download, Cloud, LogOut, Lock } from 'lucide-react';
 import { getBrandConfig } from '@/lib/brands';
 import { useOutbound } from '@/components/OutboundProvider';
 import Sidebar from '@/components/Sidebar';
+import BrandIcon from '@/components/BrandIcon';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Direct Mailbox',
@@ -99,7 +100,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     : 'text-teal-800 hover:bg-teal-100/60'
                 }`}
               >
-                <Stethoscope className="w-3 h-3" />
+                <BrandIcon brandId="exelth" size={14} />
                 <span>Exelth ({leads.filter((l) => l.brandId === 'exelth').length})</span>
               </button>
               <button
@@ -111,7 +112,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     : 'text-blue-800 hover:bg-blue-100/60'
                 }`}
               >
-                <Building2 className="w-3 h-3" />
+                <BrandIcon brandId="egostix_media" size={14} />
                 <span>Media ({leads.filter((l) => l.brandId === 'egostix_media').length})</span>
               </button>
             </div>

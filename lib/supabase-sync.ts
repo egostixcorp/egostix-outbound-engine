@@ -41,13 +41,28 @@ export async function syncLeadsToSupabase(leads: Lead[]): Promise<void> {
   const { client } = await resolveSupabaseForSync();
   if (!client || leads.length === 0) return;
 
-  const rows = leads.map((l) => ({
+  const toDbRow = (l: Lead) => ({
     id: ensureUuid(l.id),
     cin: l.cin || null,
     company_name: l.companyName,
     founder_name: l.founderName,
-    email: l.email.toLowerCase(),
+    email: l.email ? l.email.toLowerCase() : null,
     domain: l.domain || null,
+    phone: l.phone || null,
+    website: l.website || null,
+    social_handle: l.socialHandle || null,
+    locality: l.locality || null,
+    raw_category: l.rawCategory || null,
+    source_notes: l.sourceNotes || null,
+    signal_gap: l.signalGap || null,
+    recommended_offer: l.recommendedOffer || null,
+    pitch_angle: l.pitchAngle || null,
+    contact_channel: l.contactChannel || (l.email ? 'email_ready' : 'social_dm_only'),
+    import_batch_id: l.importBatchId || null,
+    import_file_name: l.importFileName || null,
+    imported_at: l.importedAt || null,
+    crm_stage: l.crmStage || 'new',
+    activities: l.activities || [],
     industry: l.industry,
     brand_id: l.brandId,
     nic_code: l.nicCode || null,
@@ -61,9 +76,17 @@ export async function syncLeadsToSupabase(leads: Lead[]): Promise<void> {
     sender_id: l.senderId || 'titas',
     sent_at: l.sentAt || null,
     replied_at: l.repliedAt || null,
-  }));
+  });
 
-  await client.from('leads').upsert(rows, { onConflict: 'email' });
+  const emailRows = leads.filter((l) => Boolean(l.email?.trim())).map(toDbRow);
+  const socialRows = leads.filter((l) => !l.email?.trim()).map(toDbRow);
+
+  if (emailRows.length > 0) {
+    await client.from('leads').upsert(emailRows, { onConflict: 'email' });
+  }
+  if (socialRows.length > 0) {
+    await client.from('leads').upsert(socialRows, { onConflict: 'id' });
+  }
 }
 
 export async function fetchLeadsFromSupabase(): Promise<Lead[] | null> {
@@ -82,8 +105,23 @@ export async function fetchLeadsFromSupabase(): Promise<Lead[] | null> {
     cin: row.cin || '',
     companyName: row.company_name,
     founderName: row.founder_name,
-    email: row.email,
+    email: row.email || '',
     domain: row.domain || undefined,
+    phone: row.phone || undefined,
+    website: row.website || undefined,
+    socialHandle: row.social_handle || undefined,
+    locality: row.locality || undefined,
+    rawCategory: row.raw_category || undefined,
+    sourceNotes: row.source_notes || undefined,
+    signalGap: row.signal_gap || undefined,
+    recommendedOffer: row.recommended_offer || undefined,
+    pitchAngle: row.pitch_angle || undefined,
+    contactChannel: row.contact_channel || (row.email ? 'email_ready' : 'social_dm_only'),
+    importBatchId: row.import_batch_id || undefined,
+    importFileName: row.import_file_name || undefined,
+    importedAt: row.imported_at || undefined,
+    crmStage: row.crm_stage || 'new',
+    activities: Array.isArray(row.activities) ? row.activities : [],
     industry: row.industry,
     brandId: row.brand_id,
     nicCode: row.nic_code || '',

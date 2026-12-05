@@ -2,8 +2,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Stethoscope,
-  Building2,
   Save,
   RotateCcw,
   Eye,
@@ -30,6 +28,7 @@ import { formatHtmlEmail } from '@/lib/templates';
 import { SenderProfile } from '@/lib/senders';
 import { getBrandConfig } from '@/lib/brands';
 import { useOutbound } from '@/components/OutboundProvider';
+import BrandIcon from '@/components/BrandIcon';
 
 interface SequenceTemplatesViewProps {
   selectedSender: SenderProfile;
@@ -284,7 +283,7 @@ export default function SequenceTemplatesView({
                     : 'text-[#64748b] hover:text-[#0f172a]'
                 }`}
               >
-                <Stethoscope className="w-3.5 h-3.5" />
+                <BrandIcon brandId="exelth" size={14} />
                 <span>Exelth</span>
               </button>
               <button
@@ -296,7 +295,7 @@ export default function SequenceTemplatesView({
                     : 'text-[#64748b] hover:text-[#0f172a]'
                 }`}
               >
-                <Building2 className="w-3.5 h-3.5" />
+                <BrandIcon brandId="egostix_media" size={14} />
                 <span>Egostix Media</span>
               </button>
             </div>

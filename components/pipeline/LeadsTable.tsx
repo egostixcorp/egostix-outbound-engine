@@ -90,7 +90,10 @@ export default function LeadsTable({
                         {cleanCompanyName(lead.companyName)}
                       </div>
                       <div className="text-[10px] text-[#64748b] truncate max-w-[190px]">
-                        {lead.founderName} • <span className="font-mono">{lead.email}</span>
+                        {lead.founderName} •{' '}
+                        <span className="font-mono">
+                          {lead.email || lead.phone || lead.domain || 'Social / DM'}
+                        </span>
                       </div>
                     </td>
 
@@ -106,8 +109,12 @@ export default function LeadsTable({
                       </span>
                     </td>
 
-                    <td className="py-2 px-2.5 font-mono text-[11px] font-semibold text-[#0f172a]">
-                      ₹{(lead.authorizedCapital / 100000).toFixed(1)}L
+                    <td className="py-2 px-2.5 font-mono text-[10px] font-semibold text-[#0f172a]">
+                      {lead.authorizedCapital > 0
+                        ? `₹${(lead.authorizedCapital / 100000).toFixed(1)}L`
+                        : lead.contactChannel === 'social_dm_only'
+                        ? 'Social/DM'
+                        : 'Email'}
                     </td>
 
                     <td className="py-2 px-2.5 text-center">

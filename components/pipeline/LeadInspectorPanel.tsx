@@ -7,14 +7,13 @@ import {
   AlertCircle,
   Copy,
   Check,
-  Stethoscope,
-  Building2,
   Clock,
 } from 'lucide-react';
 import { Lead, BrandId } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
 import { generateSequence, formatHtmlEmail } from '@/lib/templates';
 import { getBrandConfig, buildCustomFromAddress } from '@/lib/brands';
+import BrandIcon from '@/components/BrandIcon';
 
 interface LeadInspectorPanelProps {
   activeLead?: Lead;
@@ -72,11 +71,7 @@ export default function LeadInspectorPanel({
         <div className="bg-white rounded-lg border border-[#e2e8f0] p-3.5 shadow-xs space-y-2.5 text-xs">
           <div className="flex items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2.5">
             <div className="flex items-center gap-1.5 min-w-0">
-              {activeLead.brandId === 'exelth' ? (
-                <Stethoscope className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-              ) : (
-                <Building2 className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-              )}
+              <BrandIcon brandId={activeLead.brandId} size={16} />
               <span className="font-bold text-[#0f172a] truncate">{previewBrandConfig.name}</span>
             </div>
 
@@ -102,9 +97,43 @@ export default function LeadInspectorPanel({
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-[#64748b]">To:</span>
               <span className="font-mono font-medium text-[#0f172a] truncate max-w-[260px]">
-                {activeLead.founderName} &lt;{activeLead.email}&gt;
+                {activeLead.founderName}
+                {activeLead.email ? ` <${activeLead.email}>` : ' (No Email — Social/DM)'}
               </span>
             </div>
+            {(activeLead.phone || activeLead.locality || activeLead.website) && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#64748b] font-mono">
+                {activeLead.locality && (
+                  <span className="bg-slate-100 px-1.5 py-0.5 rounded">{activeLead.locality}</span>
+                )}
+                {activeLead.phone && (
+                  <span className="bg-blue-50 text-blue-800 px-1.5 py-0.5 rounded">{activeLead.phone}</span>
+                )}
+                {activeLead.website && (
+                  <a
+                    href={activeLead.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-blue-600 underline truncate max-w-[160px]"
+                  >
+                    {activeLead.domain || activeLead.website}
+                  </a>
+                )}
+              </div>
+            )}
+            {(activeLead.signalGap || activeLead.recommendedOffer) && (
+              <div className="p-2 rounded bg-amber-50/70 border border-amber-200/80 text-[10px] space-y-0.5">
+                {activeLead.signalGap && (
+                  <div className="font-mono font-semibold text-amber-900">{activeLead.signalGap}</div>
+                )}
+                {activeLead.recommendedOffer && (
+                  <div className="text-slate-700">{activeLead.recommendedOffer}</div>
+                )}
+                {activeLead.pitchAngle && (
+                  <div className="text-slate-600 italic">{activeLead.pitchAngle}</div>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-[#0f172a] truncate">{sequence.subject}</span>
               <button
