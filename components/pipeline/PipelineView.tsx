@@ -25,20 +25,27 @@ export default function PipelineView() {
     clearLeads,
     markLeadReplied,
     refreshQuotaStats,
+    settings,
   } = useOutbound();
 
-  const [viewMode, setViewMode] = useState<PipelineViewMode>('excel');
+  const [viewMode, setViewMode] = useState<PipelineViewMode>(settings.defaultPipelineView);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activePreviewId, setActivePreviewId] = useState<string>('');
   const [profileLeadId, setProfileLeadId] = useState<string | null>(null);
   const [profileStartEditing, setProfileStartEditing] = useState(false);
   const [touchStage, setTouchStage] = useState<1 | 2 | 3>(1);
-  const [dryRun, setDryRun] = useState(false);
-  const [autoFollowUp, setAutoFollowUp] = useState(true);
+  const [dryRun, setDryRun] = useState(settings.defaultDryRun);
+  const [autoFollowUp, setAutoFollowUp] = useState(settings.autoFollowUpEnabled);
   const [isSending, setIsSending] = useState(false);
   const [dispatchResult, setDispatchResult] = useState<any>(null);
   const [importBanner, setImportBanner] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setViewMode(settings.defaultPipelineView);
+    setDryRun(settings.defaultDryRun);
+    setAutoFollowUp(settings.autoFollowUpEnabled);
+  }, [settings.defaultPipelineView, settings.defaultDryRun, settings.autoFollowUpEnabled]);
 
   useEffect(() => {
     if (leads.length > 0 && !activePreviewId) {

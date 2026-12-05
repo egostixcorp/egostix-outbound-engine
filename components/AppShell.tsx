@@ -3,11 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Download, Cloud, LogOut, Lock } from 'lucide-react';
+import { UserCircle2 } from 'lucide-react';
 import { getBrandConfig } from '@/lib/brands';
 import { useOutbound } from '@/components/OutboundProvider';
 import Sidebar from '@/components/Sidebar';
 import BrandIcon from '@/components/BrandIcon';
+import AgentStatusBadge from '@/components/AgentStatusBadge';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Direct Mailbox',
@@ -15,6 +16,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/normalizer': 'Data Normalizer',
   '/templates': 'Sequence Templates',
   '/analytics': 'Analytics & Quota',
+  '/settings': 'Settings & Sync',
   '/login': 'Team Sync Login',
 };
 
@@ -35,7 +37,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     domainInfo,
     sentCount,
     userEmail,
-    signOut,
+    settings,
   } = useOutbound();
 
   const activeBrandConfig = getBrandConfig(activeBrand);
@@ -135,44 +137,34 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="bg-[#f8fafc] border border-[#e2e8f0] px-2 py-0.5 rounded font-mono text-[#334155]">
-              Quota: <strong className="text-[#0f172a]">{sentCount}/3k</strong>
+              Quota:{' '}
+              <strong className="text-[#0f172a]">
+                {sentCount}/{settings.monthlyQuotaLimit >= 1000 ? `${(settings.monthlyQuotaLimit / 1000).toFixed(settings.monthlyQuotaLimit % 1000 === 0 ? 0 : 1)}k` : settings.monthlyQuotaLimit}
+              </strong>
             </div>
 
-            <a
-              href="/api/system/backup"
-              download
-              className="flex items-center gap-1 text-[#2563eb] hover:text-[#1d4ed8] font-medium bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/80 px-2 py-0.5 rounded transition-colors"
-              title="Download JSON backup"
-            >
-              <Download className="w-3 h-3" />
-              <span className="hidden sm:inline">Backup</span>
-            </a>
-
             {userEmail ? (
-              <div className="flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-mono">
-                <Cloud className="w-3 h-3 text-emerald-600" />
-                <span className="hidden md:inline max-w-[110px] truncate" title={`Synced as ${userEmail}`}>
-                  {userEmail}
-                </span>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  title="Sign out of Supabase Sync"
-                  className="text-emerald-700 hover:text-rose-700 pl-0.5"
-                >
-                  <LogOut className="w-3 h-3" />
-                </button>
-              </div>
+              <Link
+                href="/settings"
+                title={`Signed in as ${userEmail} — Open Settings`}
+                aria-label={`Signed in as ${userEmail} — Open Settings`}
+                className="relative p-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+              >
+                <UserCircle2 className="w-4 h-4" />
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+              </Link>
             ) : (
               <Link
                 href="/login"
-                className="flex items-center gap-1 bg-[#0f172a] hover:bg-[#1e293b] text-white px-2 py-0.5 rounded font-medium transition-colors"
-                title="Sign in to sync across team"
+                title="Login for data uploading"
+                aria-label="Login for data uploading"
+                className="p-1.5 rounded-full border border-[#e2e8f0] bg-[#f8fafc] text-[#475569] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors"
               >
-                <Lock className="w-3 h-3" />
-                <span>Sync Login</span>
+                <UserCircle2 className="w-4 h-4" />
               </Link>
             )}
+
+            <AgentStatusBadge />
           </div>
         </header>
 

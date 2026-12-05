@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Lead, BrandId, LeadActivityType } from '@/lib/types';
+import { Lead, BrandId, LeadActivityType, AppSettings, DEFAULT_SETTINGS } from '@/lib/types';
 import { getSenderProfile, SenderProfile } from '@/lib/senders';
 import {
   CampaignFolder,
@@ -35,10 +35,12 @@ interface OutboundContextValue {
   domainInfo: { connected: boolean; isMock: boolean } | null;
   sentCount: number;
   userEmail: string | null;
+  settings: AppSettings;
 
   refreshLeads: () => Promise<void>;
   refreshQuotaStats: () => Promise<void>;
   refreshAll: () => Promise<void>;
+  updateSettings: (updates: Partial<AppSettings>) => Promise<AppSettings | null>;
   signOut: () => Promise<void>;
   commitImportedLeads: (newLeads: Lead[]) => Promise<void>;
   updateLead: (
@@ -66,6 +68,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
   const [domainInfo, setDomainInfo] = useState<{ connected: boolean; isMock: boolean } | null>(null);
   const [persistentSentCount, setPersistentSentCount] = useState<number>(0);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
   const selectedSender = getSenderProfile(selectedSenderId);
 
@@ -178,8 +181,43 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
       .then((r) => r.json())
       .then((data) => setDomainInfo(data))
       .catch((err) => console.error('Failed to fetch domain status', err));
+
+    fetch('/api/system/settings')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.settings) {
+          setSettings(data.settings);
+          if (data.settings.autoFollowUpEnabled && data.settings.autoProcessLocalFollowUps) {
+            fetch('/api/followups/process', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ forceAll: false }),
+            }).catch(() => {});
+          }
+        }
+      })
+      .catch((err) => console.error('Failed to fetch settings', err));
+
     refreshAll();
   }, [refreshAll]);
+
+  const updateSettings = async (updates: Partial<AppSettings>): Promise<AppSettings | null> => {
+    try {
+      const res = await fetch('/api/system/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      const data = await res.json();
+      if (data?.settings) {
+        setSettings(data.settings);
+        return data.settings;
+      }
+    } catch (err) {
+      console.error('Failed to update settings', err);
+    }
+    return null;
+  };
 
   const commitImportedLeads = async (newLeads: Lead[]) => {
     try {
@@ -278,9 +316,11 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
         domainInfo,
         sentCount,
         userEmail,
+        settings,
         refreshLeads,
         refreshQuotaStats,
         refreshAll,
+        updateSettings,
         signOut,
         commitImportedLeads,
         updateLead,

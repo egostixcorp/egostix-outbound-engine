@@ -39,7 +39,7 @@ export default function SequenceTemplatesView({
   selectedSender,
   activeBrand = 'egostix_media',
 }: SequenceTemplatesViewProps) {
-  const { folders, templates, refreshTemplates } = useOutbound();
+  const { folders, templates, refreshTemplates, settings } = useOutbound();
 
   const [selectedBrand, setSelectedBrand] = useState<BrandId>(activeBrand);
   const [selectedFolderId, setSelectedFolderId] = useState<string>('');
@@ -62,7 +62,11 @@ export default function SequenceTemplatesView({
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [previewMode, setPreviewMode] = useState<'text' | 'html'>('text');
+  const [previewMode, setPreviewMode] = useState<'text' | 'html'>(settings.defaultTemplatePreview);
+
+  useEffect(() => {
+    setPreviewMode(settings.defaultTemplatePreview);
+  }, [settings.defaultTemplatePreview]);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const brandConfig = getBrandConfig(selectedBrand);

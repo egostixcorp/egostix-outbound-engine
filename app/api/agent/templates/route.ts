@@ -11,17 +11,20 @@ import {
   syncTemplateToSupabase,
 } from '@/lib/supabase-sync';
 import { BrandId, IndustryCategory, CapitalTier } from '@/lib/types';
+import { recordAgentActivity } from '@/lib/agent-tracker';
 
 const FOLDERS_FILE = 'folders.json';
 const TEMPLATES_FILE = 'templates.json';
 
 function checkAgentAuth(request: Request): boolean {
+  recordAgentActivity(request, '/api/agent/templates');
   const authHeader = request.headers.get('x-agent-secret') || '';
   const expectedSecret = process.env.AGENT_SECRET_KEY || 'egostix_agent_secret_2026';
   return process.env.NODE_ENV !== 'production' || authHeader === expectedSecret;
 }
 
 export async function GET(request: Request) {
+  recordAgentActivity(request, '/api/agent/templates');
   const { searchParams } = new URL(request.url);
   const brandFilter = searchParams.get('brand_id') as BrandId | null;
 

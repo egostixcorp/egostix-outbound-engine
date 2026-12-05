@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getLeads } from '@/lib/leads-store';
 import { generateSequence, formatHtmlEmail } from '@/lib/templates';
+import { recordAgentActivity } from '@/lib/agent-tracker';
 
 export async function POST(request: Request) {
+  recordAgentActivity(request, '/api/agent/compose');
   try {
     const { lead_id, touch_stage = 1 } = await request.json();
 

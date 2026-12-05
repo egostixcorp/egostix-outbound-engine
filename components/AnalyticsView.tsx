@@ -5,10 +5,14 @@ import {
   CheckCircle2,
   SendHorizontal,
   Layers,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
 import { SenderProfile } from '@/lib/senders';
 import { Lead, DirectEmailMessage } from '@/lib/types';
+import { useOutbound } from '@/components/OutboundProvider';
 import BrandIcon from '@/components/BrandIcon';
+import { Button } from '@/components/ui/button';
 
 interface AnalyticsViewProps {
   sentCount: number;
@@ -25,7 +29,8 @@ export default function AnalyticsView({
   isMockMode: _isMockMode = true,
   leads = [],
 }: AnalyticsViewProps) {
-  const MONTHLY_LIMIT = 3000;
+  const { settings } = useOutbound();
+  const MONTHLY_LIMIT = settings.monthlyQuotaLimit || 3000;
   const quotaPercentage = Math.min(Math.round((sentCount / MONTHLY_LIMIT) * 100), 100);
 
   // Compute live operational breakdowns from leads
@@ -52,6 +57,8 @@ export default function AnalyticsView({
 
   // Recent Sent Messages History & Follow-Up Stats
   const [recentSends, setRecentSends] = useState<DirectEmailMessage[]>([]);
+  const [isSyncingResend, setIsSyncingResend] = useState(false);
+  const [showAllDispatches, setShowAllDispatches] = useState(false);
   const [followUpStats, setFollowUpStats] = useState<{
     scheduled: number;
     sent: number;
@@ -59,13 +66,21 @@ export default function AnalyticsView({
     storage: string;
   }>({ scheduled: 0, sent: 0, replied: 0, storage: 'local' });
 
+  const loadRecentDispatches = async (syncResend = false) => {
+    if (syncResend) setIsSyncingResend(true);
+    try {
+      const r = await fetch(`/api/mail/history${syncResend ? '?syncResend=true' : ''}`);
+      const data = await r.json();
+      if (data.messages) setRecentSends(data.messages);
+    } catch (err) {
+      console.error('Failed to load recent sends', err);
+    } finally {
+      if (syncResend) setIsSyncingResend(false);
+    }
+  };
+
   useEffect(() => {
-    fetch('/api/mail/history')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.messages) setRecentSends(data.messages);
-      })
-      .catch((err) => console.error('Failed to load recent sends', err));
+    void loadRecentDispatches(true);
 
     fetch('/api/followups')
       .then((r) => r.json())
@@ -112,7 +127,9 @@ export default function AnalyticsView({
             Daily Batch Pacing
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-emerald-600">30 - 45</span>
+            <span className="text-2xl font-bold font-mono text-emerald-600">
+              {settings.dailyBatchTarget}
+            </span>
             <span className="text-xs font-mono text-[#64748b]">per day target</span>
           </div>
           <p className="text-[10px] text-[#64748b]">
@@ -292,18 +309,29 @@ export default function AnalyticsView({
 
       {/* Outbound Dispatches Activity Log */}
       <div className="bg-white rounded-lg border border-[#e2e8f0] shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-[#e2e8f0] flex items-center justify-between">
+        <div className="p-4 border-b border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a] flex items-center gap-2">
               <SendHorizontal className="w-4 h-4 text-[#2563eb]" /> Recent Outbound Dispatch Log
             </h3>
             <p className="text-[11px] text-[#64748b] mt-0.5">
-              Live dispatches executed through Resend API across both batch pipeline and direct mailbox.
+              Live dispatches synced with Resend API across both batch pipeline and direct mailbox.
             </p>
           </div>
-          <span className="font-mono text-xs font-bold text-[#0f172a] bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
-            {recentSends.length} Dispatches Recorded
-          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadRecentDispatches(true)}
+              disabled={isSyncingResend}
+            >
+              <RefreshCw className={`w-3 h-3 ${isSyncingResend ? 'animate-spin' : ''}`} />
+              <span>Sync Resend API</span>
+            </Button>
+            <span className="font-mono text-xs font-bold text-[#0f172a] bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
+              {recentSends.length} Dispatches
+            </span>
+          </div>
         </div>
 
         {recentSends.length === 0 ? (
@@ -323,7 +351,7 @@ export default function AnalyticsView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {recentSends.slice(0, 5).map((send) => (
+                {(showAllDispatches ? recentSends : recentSends.slice(0, 10)).map((send) => (
                   <tr key={send.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-2.5 px-4 font-mono font-medium text-slate-900 truncate max-w-[160px]">
                       {send.to.join(', ')}
@@ -351,8 +379,26 @@ export default function AnalyticsView({
                       {send.resendId}
                     </td>
                     <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold uppercase">
-                        <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                      <span
+                        className={`inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded border font-bold uppercase ${
+                          send.status === 'delivered'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : send.status === 'failed'
+                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            : send.status === 'simulated'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-blue-50 text-blue-800 border-blue-200'
+                        }`}
+                      >
+                        {send.status === 'failed' ? (
+                          <AlertCircle className="w-2.5 h-2.5 text-rose-600" />
+                        ) : (
+                          <CheckCircle2
+                            className={`w-2.5 h-2.5 ${
+                              send.status === 'delivered' ? 'text-emerald-600' : 'text-blue-600'
+                            }`}
+                          />
+                        )}
                         {send.status}
                       </span>
                       <div className="text-[10px] text-slate-400 font-mono mt-0.5">
@@ -363,6 +409,17 @@ export default function AnalyticsView({
                 ))}
               </tbody>
             </table>
+            {recentSends.length > 10 && (
+              <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAllDispatches((prev) => !prev)}
+                  className="text-[11px] font-semibold text-[#2563eb] hover:underline"
+                >
+                  {showAllDispatches ? 'Show Top 10' : `Show All ${recentSends.length} Dispatches`}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

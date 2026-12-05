@@ -34,3 +34,22 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+@keyframes agent-wiggle {
+  0%, 100% {
+    transform: translateX(0) translateY(0);
+  }
+  25% {
+    transform: translateX(-1.5px) translateY(-1px);
+  }
+  50% {
+    transform: translateX(1.5px) translateY(0);
+  }
+  75% {
+    transform: translateX(-1px) translateY(-1px);
+  }
+}
+
+.animate-agent-wiggle {
+  animation: agent-wiggle 2.2s ease-in-out infinite;
+}

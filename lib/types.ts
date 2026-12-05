@@ -23,6 +23,35 @@ export interface LeadActivity {
 
 export type ActiveView = 'pipeline' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
 
+export interface AppSettings {
+  storageMode: 'auto' | 'local_only';
+  autoFollowUpEnabled: boolean;
+  autoProcessLocalFollowUps: boolean;
+  followUpDelayDays: [number, number];
+  defaultSandboxMode: boolean;
+  defaultDryRun: boolean;
+  monthlyQuotaLimit: number;
+  dailyBatchTarget: number;
+  defaultPipelineView: 'excel' | 'pipeline' | 'kanban';
+  defaultMailboxPreview: boolean;
+  defaultTemplatePreview: 'text' | 'html';
+  updatedAt?: string;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  storageMode: 'auto',
+  autoFollowUpEnabled: true,
+  autoProcessLocalFollowUps: true,
+  followUpDelayDays: [3, 7],
+  defaultSandboxMode: false,
+  defaultDryRun: false,
+  monthlyQuotaLimit: 3000,
+  dailyBatchTarget: 40,
+  defaultPipelineView: 'excel',
+  defaultMailboxPreview: true,
+  defaultTemplatePreview: 'text',
+};
+
 export interface DirectEmailMessage {
   id: string;
   resendId?: string;

@@ -3,14 +3,17 @@ import { getLeads, addLeads, clearLeads, updateLeadByEmail, updateLeadStatus } f
 import { parseSpreadsheetBuffer, normalizeRow, convertNormalizedToLeads } from '@/lib/normalizer';
 import { cancelFollowUpsForRecipient } from '@/lib/followup-store';
 import { IndustryCategory } from '@/lib/types';
+import { recordAgentActivity } from '@/lib/agent-tracker';
 
 function checkAgentAuth(request: Request): boolean {
+  recordAgentActivity(request, '/api/agent/leads');
   const authHeader = request.headers.get('x-agent-secret') || '';
   const expectedSecret = process.env.AGENT_SECRET_KEY || 'egostix_agent_secret_2026';
   return process.env.NODE_ENV !== 'production' || authHeader === expectedSecret;
 }
 
 export async function GET(request: Request) {
+  recordAgentActivity(request, '/api/agent/leads');
   const { searchParams } = new URL(request.url);
   const minScore = parseInt(searchParams.get('min_score') || '0', 10);
   const industry = searchParams.get('industry') as IndustryCategory | null;

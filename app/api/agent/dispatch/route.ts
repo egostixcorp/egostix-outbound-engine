@@ -6,8 +6,10 @@ import { getSenderProfile } from '@/lib/senders';
 import { getBrandConfig, buildCustomFromAddress } from '@/lib/brands';
 import { scheduleFollowUpsForEmail } from '@/lib/followup-store';
 import { ResendBatchItem } from '@/lib/types';
+import { recordAgentActivity } from '@/lib/agent-tracker';
 
 export async function POST(request: Request) {
+  recordAgentActivity(request, '/api/agent/dispatch');
   try {
     const authHeader = request.headers.get('x-agent-secret') || '';
     const expectedSecret = process.env.AGENT_SECRET_KEY || 'egostix_agent_secret_2026';

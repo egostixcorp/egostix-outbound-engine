@@ -6,14 +6,17 @@ import {
 } from '@/lib/followup-store';
 import { updateLeadByEmail } from '@/lib/leads-store';
 import { POST as processFollowUpsPost } from '@/app/api/followups/process/route';
+import { recordAgentActivity } from '@/lib/agent-tracker';
 
 function checkAgentAuth(request: Request): boolean {
+  recordAgentActivity(request, '/api/agent/followups');
   const authHeader = request.headers.get('x-agent-secret') || '';
   const expectedSecret = process.env.AGENT_SECRET_KEY || 'egostix_agent_secret_2026';
   return process.env.NODE_ENV !== 'production' || authHeader === expectedSecret;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  recordAgentActivity(request, '/api/agent/followups');
   const { jobs, storage } = await getFollowUpJobs();
   return NextResponse.json({
     success: true,

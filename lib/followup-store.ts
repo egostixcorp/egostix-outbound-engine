@@ -1,9 +1,19 @@
 import { FollowUpJob, BrandId } from './types';
 import { readJsonFile, writeJsonFile } from './storage/file-db';
-import { getSupabaseClient } from './supabase';
+import { resolveSupabaseForSync } from './supabase-sync';
+import { getSettings } from './settings-store';
 import { getBrandConfig } from './brands';
 
 const FOLLOWUPS_FILE = 'followups.json';
+
+async function getActiveFollowUpSupabase() {
+  const settings = getSettings();
+  if (settings.storageMode === 'local_only') {
+    return null;
+  }
+  const { client } = await resolveSupabaseForSync();
+  return client;
+}
 
 function toDbRow(job: FollowUpJob) {
   return {
@@ -71,16 +81,20 @@ function writeLocalJobs(jobs: FollowUpJob[]): void {
  * List all follow-up jobs (Supabase primary, local JSON fallback).
  */
 export async function getFollowUpJobs(): Promise<{ jobs: FollowUpJob[]; storage: 'supabase' | 'local' }> {
-  const supabase = getSupabaseClient();
+  const supabase = await getActiveFollowUpSupabase();
   if (supabase) {
     const { data, error } = await supabase
       .from('follow_up_jobs')
       .select('*')
       .order('next_send_at', { ascending: true });
-    if (!error && data) {
-      return { jobs: data.map(fromDbRow), storage: 'supabase' };
+    if (!error && data && data.length > 0) {
+      const mapped = data.map(fromDbRow);
+      writeLocalJobs(mapped);
+      return { jobs: mapped, storage: 'supabase' };
     }
-    console.error('[followup-store] Supabase select error, falling back to local:', error?.message);
+    if (error) {
+      console.error('[followup-store] Supabase select error, falling back to local:', error.message);
+    }
   }
   const local = readLocalJobs().sort(
     (a, b) => new Date(a.nextSendAt).getTime() - new Date(b.nextSendAt).getTime()
@@ -134,7 +148,8 @@ function buildFollowUpContent(
  * Schedules Touch 2 (+3d) and Touch 3 (+7d) automatic follow-ups after a Touch 1 email is sent.
  */
 export async function scheduleFollowUpsForEmail(input: ScheduleFollowUpInput): Promise<FollowUpJob[]> {
-  const delays = input.delayDays || [3, 7];
+  const settings = getSettings();
+  const delays = input.delayDays || settings.followUpDelayDays || [3, 7];
   const now = new Date();
   const nowIso = now.toISOString();
 
@@ -166,17 +181,16 @@ export async function scheduleFollowUpsForEmail(input: ScheduleFollowUpInput): P
     };
   });
 
-  const supabase = getSupabaseClient();
+  // Always persist locally so local auto-follow-ups never get lost
+  const local = readLocalJobs();
+  writeLocalJobs([...jobs, ...local]);
+
+  const supabase = await getActiveFollowUpSupabase();
   if (supabase) {
     const { error } = await supabase.from('follow_up_jobs').insert(jobs.map(toDbRow));
     if (error) {
-      console.error('[followup-store] Supabase insert error, saving locally:', error.message);
-      const local = readLocalJobs();
-      writeLocalJobs([...jobs, ...local]);
+      console.error('[followup-store] Supabase insert error (saved locally):', error.message);
     }
-  } else {
-    const local = readLocalJobs();
-    writeLocalJobs([...jobs, ...local]);
   }
 
   return jobs;
@@ -193,7 +207,7 @@ export async function cancelFollowUpsForRecipient(
   const nowIso = new Date().toISOString();
   const nextStatus = reason === 'replied' ? 'replied' : 'cancelled';
 
-  const supabase = getSupabaseClient();
+  const supabase = await getActiveFollowUpSupabase();
   if (supabase) {
     const { data, error } = await supabase
       .from('follow_up_jobs')
@@ -206,10 +220,18 @@ export async function cancelFollowUpsForRecipient(
       .eq('status', 'scheduled')
       .select('id');
 
-    if (!error) {
-      return data?.length || 0;
+    if (error) {
+      console.error('[followup-store] Supabase cancel error:', error.message);
+    } else if (data && data.length > 0) {
+      // Also update local cache
+      const local = readLocalJobs().map((job) =>
+        job.recipientEmail.toLowerCase() === emailLower && job.status === 'scheduled'
+          ? { ...job, status: nextStatus as FollowUpJob['status'], cancelReason: reason, updatedAt: nowIso }
+          : job
+      );
+      writeLocalJobs(local);
+      return data.length;
     }
-    console.error('[followup-store] Supabase cancel error:', error.message);
   }
 
   const local = readLocalJobs();
@@ -235,13 +257,15 @@ export async function cancelFollowUpsForRecipient(
  */
 export async function cancelFollowUpById(jobId: string): Promise<boolean> {
   const nowIso = new Date().toISOString();
-  const supabase = getSupabaseClient();
+  const supabase = await getActiveFollowUpSupabase();
   if (supabase) {
     const { error } = await supabase
       .from('follow_up_jobs')
       .update({ status: 'cancelled', cancel_reason: 'manual', updated_at: nowIso })
       .eq('id', jobId);
-    if (!error) return true;
+    if (error) {
+      console.error('[followup-store] Supabase cancelById error:', error.message);
+    }
   }
 
   const local = readLocalJobs();
@@ -254,7 +278,7 @@ export async function cancelFollowUpById(jobId: string): Promise<boolean> {
     return j;
   });
   if (found) writeLocalJobs(next);
-  return found;
+  return found || Boolean(supabase);
 }
 
 /**
@@ -262,7 +286,7 @@ export async function cancelFollowUpById(jobId: string): Promise<boolean> {
  */
 export async function getDueFollowUps(forceAll = false): Promise<FollowUpJob[]> {
   const nowIso = new Date().toISOString();
-  const supabase = getSupabaseClient();
+  const supabase = await getActiveFollowUpSupabase();
   if (supabase) {
     let query = supabase
       .from('follow_up_jobs')
@@ -275,7 +299,7 @@ export async function getDueFollowUps(forceAll = false): Promise<FollowUpJob[]> 
     }
 
     const { data, error } = await query;
-    if (!error && data) {
+    if (!error && data && data.length > 0) {
       return data.map(fromDbRow);
     }
   }
@@ -296,7 +320,7 @@ export async function updateFollowUpJobStatus(
   errorReason?: string
 ): Promise<void> {
   const nowIso = new Date().toISOString();
-  const supabase = getSupabaseClient();
+  const supabase = await getActiveFollowUpSupabase();
   if (supabase) {
     const { error } = await supabase
       .from('follow_up_jobs')
@@ -308,7 +332,9 @@ export async function updateFollowUpJobStatus(
         updated_at: nowIso,
       })
       .eq('id', jobId);
-    if (!error) return;
+    if (error) {
+      console.error('[followup-store] Supabase updateStatus error:', error.message);
+    }
   }
 
   const local = readLocalJobs();

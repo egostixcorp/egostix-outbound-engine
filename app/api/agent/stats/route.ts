@@ -4,8 +4,10 @@ import { getSentMessages } from '@/lib/sent-store';
 import { getFollowUpJobs } from '@/lib/followup-store';
 import { readJsonFile } from '@/lib/storage/file-db';
 import { OUTREACH_SENDER, REPLY_TO_EMAIL } from '@/lib/resend';
+import { recordAgentActivity } from '@/lib/agent-tracker';
 
-export async function GET() {
+export async function GET(request: Request) {
+  recordAgentActivity(request, '/api/agent/stats');
   const leads = getLeads();
   const sentMessages = getSentMessages();
   const { jobs: followUpJobs, storage } = await getFollowUpJobs();

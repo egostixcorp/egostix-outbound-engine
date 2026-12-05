@@ -6,14 +6,17 @@ import { scheduleFollowUpsForEmail } from '@/lib/followup-store';
 import { getSenderProfile } from '@/lib/senders';
 import { getBrandConfig, buildCustomFromAddress } from '@/lib/brands';
 import { BrandId, DirectEmailMessage } from '@/lib/types';
+import { recordAgentActivity } from '@/lib/agent-tracker';
 
 function checkAgentAuth(request: Request): boolean {
+  recordAgentActivity(request, '/api/agent/mailbox');
   const authHeader = request.headers.get('x-agent-secret') || '';
   const expectedSecret = process.env.AGENT_SECRET_KEY || 'egostix_agent_secret_2026';
   return process.env.NODE_ENV !== 'production' || authHeader === expectedSecret;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  recordAgentActivity(request, '/api/agent/mailbox');
   const messages = getSentMessages();
   return NextResponse.json({
     success: true,

@@ -13,6 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   AtSign,
+  Settings,
 } from 'lucide-react';
 import { BrandId } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
@@ -76,6 +77,11 @@ export default function Sidebar({
       label: 'Analytics & Quota',
       icon: BarChart3,
       badge: `${sentCount}/3k`,
+    },
+    {
+      href: '/settings',
+      label: 'Settings',
+      icon: Settings,
     },
   ];
 

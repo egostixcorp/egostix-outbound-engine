@@ -34,6 +34,7 @@ export default function DirectMailboxView() {
     templates,
     sentCount,
     domainInfo,
+    settings,
     refreshQuotaStats,
     refreshLeads,
   } = useOutbound();
@@ -41,7 +42,7 @@ export default function DirectMailboxView() {
   const isMockMode = domainInfo ? domainInfo.isMock : true;
 
   const [activeTab, setActiveTab] = useState<'compose' | 'sent' | 'followups'>('compose');
-  const [useSandboxFrom, setUseSandboxFrom] = useState(false);
+  const [useSandboxFrom, setUseSandboxFrom] = useState(settings.defaultSandboxMode);
 
   const [recipientInput, setRecipientInput] = useState('');
   const [recipients, setRecipients] = useState<string[]>([]);
@@ -53,8 +54,8 @@ export default function DirectMailboxView() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [showLeadPicker, setShowLeadPicker] = useState(false);
-  const [showPreview, setShowPreview] = useState(true);
-  const [autoFollowUp, setAutoFollowUp] = useState(true);
+  const [showPreview, setShowPreview] = useState(settings.defaultMailboxPreview);
+  const [autoFollowUp, setAutoFollowUp] = useState(settings.autoFollowUpEnabled);
 
   const [templateBrandTab, setTemplateBrandTab] = useState<BrandId>(activeBrand);
   const [selectedMailboxFolder, setSelectedMailboxFolder] = useState<string>('ALL');
@@ -76,6 +77,12 @@ export default function DirectMailboxView() {
     setTemplateBrandTab(activeBrand);
     setSelectedMailboxFolder('ALL');
   }, [activeBrand]);
+
+  useEffect(() => {
+    setUseSandboxFrom(settings.defaultSandboxMode);
+    setShowPreview(settings.defaultMailboxPreview);
+    setAutoFollowUp(settings.autoFollowUpEnabled);
+  }, [settings.defaultSandboxMode, settings.defaultMailboxPreview, settings.autoFollowUpEnabled]);
 
   const brandConfig = getBrandConfig(activeBrand);
   const customFrom = buildCustomFromAddress(activeBrand, selectedSender.name, customPrefix);
