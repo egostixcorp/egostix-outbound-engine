@@ -350,10 +350,10 @@ export default function OverviewView() {
       <section className="bg-white rounded-2xl border border-[#e2e8f0] shadow-xs p-5 lg:p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#2563eb] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-semibold">
+            {/* <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#2563eb] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-semibold">
               <MousePointerClick className="w-3.5 h-3.5" />
               <span>Egostix Outbound Engine • Interactive Operator Guide</span>
-            </div>
+            </div> */}
             <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-[#0f172a]">
               From Raw Spreadsheets to Booked Replies in 5 Steps
             </h2>
