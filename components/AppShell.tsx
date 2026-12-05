@@ -11,8 +11,10 @@ import BrandIcon from '@/components/BrandIcon';
 import AgentStatusBadge from '@/components/AgentStatusBadge';
 
 const ROUTE_TITLES: Record<string, string> = {
+  '/overview': 'Engine Overview & Guide',
   '/': 'Direct Mailbox',
   '/pipeline': 'Pipeline & Leads',
+  '/pipeline/kanban': 'Pipeline Kanban Board',
   '/normalizer': 'Data Normalizer',
   '/templates': 'Sequence Templates',
   '/analytics': 'Analytics & Quota',
@@ -42,7 +44,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const activeBrandConfig = getBrandConfig(activeBrand);
   const pageTitle = ROUTE_TITLES[pathname] || 'Egostix Outbound';
-  const isPipeline = pathname === '/pipeline';
+  const isPipeline = pathname === '/pipeline' || pathname === '/pipeline/kanban';
   const isAuthRoute = pathname === '/login';
 
   if (isAuthRoute) {
@@ -69,8 +71,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         isMockMode={domainInfo ? domainInfo.isMock : true}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <header className="h-12 border-b border-[#e2e8f0] bg-white sticky top-0 z-20 px-5 flex items-center justify-between gap-3">
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-14 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-xs sticky top-0 z-30 px-5 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center space-x-2.5 min-w-0">
             <h1 className="text-xs font-bold text-[#0f172a] uppercase tracking-wider truncate">
               {pageTitle}

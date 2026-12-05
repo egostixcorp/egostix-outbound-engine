@@ -14,6 +14,8 @@ import {
   PanelLeftOpen,
   AtSign,
   Settings,
+  Compass,
+  LayoutGrid,
 } from 'lucide-react';
 import { BrandId } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
@@ -53,62 +55,79 @@ export default function Sidebar({
   const brandConfig = getBrandConfig(activeBrand);
   const effectivePrefix = sanitizeEmailPrefix(customPrefix, selectedSender.id);
 
-  // Ordered per user workflow: Direct Mailbox first -> Pipeline -> Normalizer -> Templates -> Analytics
-  const navItems = [
-    {
-      href: '/',
-      label: 'Direct Mailbox',
-      icon: SendHorizontal,
-      badge: 'LIVE',
-    },
-    {
-      href: '/pipeline',
-      label: 'Pipeline & Leads',
-      icon: Users,
-      badge: String(leadCount),
-    },
-    {
-      href: '/templates',
-      label: 'Sequence Templates',
-      icon: Mail,
-    },
-    {
-      href: '/analytics',
-      label: 'Analytics & Quota',
-      icon: BarChart3,
-      badge: `${sentCount}/3k`,
-    },
-    {
-      href: '/settings',
-      label: 'Settings',
-      icon: Settings,
-    },
-  ];
+  // Ordered per user workflow: Overview -> Direct Mailbox -> Pipeline (+ Kanban) -> Templates -> Analytics -> Settings
+  const navItems: {
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string;
+    isSubItem?: boolean;
+  }[] = [
+      {
+        href: '/overview',
+        label: 'Overview & Guide',
+        icon: Compass,
+      },
+      {
+        href: '/',
+        label: 'Direct Mailbox',
+        icon: SendHorizontal,
+        badge: 'LIVE',
+      },
+      {
+        href: '/pipeline',
+        label: 'Pipeline & Leads',
+        icon: Users,
+        badge: String(leadCount),
+      },
+      {
+        href: '/pipeline/kanban',
+        label: 'Kanban Board',
+        icon: LayoutGrid,
+        isSubItem: true,
+      },
+      {
+        href: '/templates',
+        label: 'Sequence Templates',
+        icon: Mail,
+      },
+      {
+        href: '/analytics',
+        label: 'Analytics & Quota',
+        icon: BarChart3,
+        badge: `${sentCount}/3k`,
+      },
+      {
+        href: '/settings',
+        label: 'Settings',
+        icon: Settings,
+      },
+    ];
 
   return (
     <aside
-      className={`${
-        isCollapsed ? 'w-16' : 'w-60'
-      } bg-white border-r border-[#e2e8f0] flex flex-col shrink-0 h-screen sticky top-0 select-none transition-[width] duration-200 ease-out`}
+      className={`${isCollapsed ? 'w-16' : 'w-60'
+        } bg-white border-r border-[#e2e8f0] flex flex-col shrink-0 h-screen sticky top-0 select-none transition-[width] duration-200 ease-out`}
     >
       {/* Top Brand Header + Collapse Toggle */}
       <div
-        className={`h-12 border-b border-[#e2e8f0] flex items-center shrink-0 ${
-          isCollapsed ? 'justify-center px-2' : 'justify-between px-3'
-        }`}
+        className={`h-14 border-b overflow-hidden border-[#e2e8f0] flex items-center shrink-0 ${isCollapsed ? 'justify-center px-2' : 'justify-between px-3'
+          }`}
       >
         {!isCollapsed && (
-          <Link href="/" className="flex items-center space-x-2 min-w-0">
+          <Link href="/overview" className="flex overflow-hidden items-center space-x-2.5 min-w-0">
             <Image
               src="/images/egostix-gtm-logo.png"
-              alt="Egostix GTM"
-              width={88}
-              height={32}
-              className="h-7 w-auto object-contain shrink-0"
+              alt="Egostix Outbound Engine"
+              width={150}
+              height={120}
+              className="h-16  w-auto object-contain shrink-0"
               priority
             />
-            <span className="text-[10px] font-mono text-[#64748b] truncate border-l border-[#e2e8f0] pl-2">
-              Dual-Brand
+            <span className="text-[9px] font-bold uppercase tracking-wider text-[#475569] leading-tight border-l border-[#e2e8f0] pl-2">
+              Outbound
+              <br />
+              Engineer{'>'}
             </span>
           </Link>
         )}
@@ -146,13 +165,15 @@ export default function Sidebar({
                 title={isCollapsed ? item.label : undefined}
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center ${
-                  isCollapsed ? 'justify-center px-0 py-2.5' : 'justify-between px-2.5 py-2'
-                } rounded-lg text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] ${
-                  isActive
+                className={`w-full flex items-center ${isCollapsed
+                  ? 'justify-center px-0 py-2.5'
+                  : item.isSubItem
+                    ? 'justify-between pl-7 pr-2.5 py-1.5'
+                    : 'justify-between px-2.5 py-2'
+                  } rounded-lg text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] ${isActive
                     ? 'bg-[#0f172a] text-white shadow-xs font-semibold'
                     : 'text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]'
-                }`}
+                  }`}
               >
                 <div className={`flex items-center ${isCollapsed ? '' : 'space-x-2.5 min-w-0'}`}>
                   <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748b]'}`} />
@@ -160,11 +181,10 @@ export default function Sidebar({
                 </div>
                 {!isCollapsed && item.badge && (
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold shrink-0 ${
-                      isActive
-                        ? 'bg-slate-800 text-slate-200'
-                        : 'bg-[#f1f5f9] text-[#64748b]'
-                    }`}
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold shrink-0 ${isActive
+                      ? 'bg-slate-800 text-slate-200'
+                      : 'bg-[#f1f5f9] text-[#64748b]'
+                      }`}
                   >
                     {item.badge}
                   </span>
@@ -185,11 +205,10 @@ export default function Sidebar({
               onClick={() => setActiveBrand(activeBrand === 'exelth' ? 'egostix_media' : 'exelth')}
               title={`Active Brand: ${brandConfig.name} (${brandConfig.subdomain}) — Click to switch`}
               aria-label={`Switch active brand (currently ${brandConfig.name})`}
-              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
-                activeBrand === 'exelth'
-                  ? 'bg-teal-50 border-teal-300 text-teal-700'
-                  : 'bg-blue-50 border-blue-300 text-blue-700'
-              }`}
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${activeBrand === 'exelth'
+                ? 'bg-teal-50 border-teal-300 text-teal-700'
+                : 'bg-blue-50 border-blue-300 text-blue-700'
+                }`}
             >
               <BrandIcon brandId={activeBrand} size={20} />
             </button>
@@ -214,16 +233,14 @@ export default function Sidebar({
                   Active Routing
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 text-[9px] font-mono px-1.5 py-0.5 rounded font-semibold ${
-                    isMockMode
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-emerald-100 text-emerald-800'
-                  }`}
+                  className={`inline-flex items-center gap-1 text-[9px] font-mono px-1.5 py-0.5 rounded font-semibold ${isMockMode
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-emerald-100 text-emerald-800'
+                    }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isMockMode ? 'bg-amber-500' : 'bg-emerald-500'
-                    }`}
+                    className={`w-1.5 h-1.5 rounded-full ${isMockMode ? 'bg-amber-500' : 'bg-emerald-500'
+                      }`}
                   />
                   {isMockMode ? 'Mock' : 'Live'}
                 </span>
@@ -233,11 +250,10 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => setActiveBrand('exelth')}
-                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-all ${
-                    activeBrand === 'exelth'
-                      ? 'bg-teal-700 text-white font-semibold shadow-xs'
-                      : 'text-[#64748b] hover:text-[#0f172a]'
-                  }`}
+                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-all ${activeBrand === 'exelth'
+                    ? 'bg-teal-700 text-white font-semibold shadow-xs'
+                    : 'text-[#64748b] hover:text-[#0f172a]'
+                    }`}
                 >
                   <BrandIcon brandId="exelth" size={14} />
                   <span>Exelth</span>
@@ -245,11 +261,10 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => setActiveBrand('egostix_media')}
-                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-all ${
-                    activeBrand === 'egostix_media'
-                      ? 'bg-[#0f172a] text-white font-semibold shadow-xs'
-                      : 'text-[#64748b] hover:text-[#0f172a]'
-                  }`}
+                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-all ${activeBrand === 'egostix_media'
+                    ? 'bg-[#0f172a] text-white font-semibold shadow-xs'
+                    : 'text-[#64748b] hover:text-[#0f172a]'
+                    }`}
                 >
                   <BrandIcon brandId="egostix_media" size={14} />
                   <span>Egostix</span>
@@ -276,11 +291,10 @@ export default function Sidebar({
                     setSelectedSenderId('arun');
                     if (customPrefix === 'titas') setCustomPrefix('arun');
                   }}
-                  className={`py-1 px-2 rounded text-[11px] font-medium transition-all ${
-                    selectedSender.id === 'arun'
-                      ? 'bg-white text-[#0f172a] font-bold shadow-xs'
-                      : 'text-[#64748b] hover:text-[#0f172a]'
-                  }`}
+                  className={`py-1 px-2 rounded text-[11px] font-medium transition-all ${selectedSender.id === 'arun'
+                    ? 'bg-white text-[#0f172a] font-bold shadow-xs'
+                    : 'text-[#64748b] hover:text-[#0f172a]'
+                    }`}
                 >
                   Arun Roy
                 </button>
@@ -290,11 +304,10 @@ export default function Sidebar({
                     setSelectedSenderId('titas');
                     if (customPrefix === 'arun') setCustomPrefix('titas');
                   }}
-                  className={`py-1 px-2 rounded text-[11px] font-medium transition-all ${
-                    selectedSender.id === 'titas'
-                      ? 'bg-white text-[#0f172a] font-bold shadow-xs'
-                      : 'text-[#64748b] hover:text-[#0f172a]'
-                  }`}
+                  className={`py-1 px-2 rounded text-[11px] font-medium transition-all ${selectedSender.id === 'titas'
+                    ? 'bg-white text-[#0f172a] font-bold shadow-xs'
+                    : 'text-[#64748b] hover:text-[#0f172a]'
+                    }`}
                 >
                   Titas
                 </button>
@@ -324,11 +337,10 @@ export default function Sidebar({
                       key={p}
                       type="button"
                       onClick={() => setCustomPrefix(p)}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono transition-colors ${
-                        effectivePrefix === p
-                          ? 'bg-[#0f172a] text-white font-semibold'
-                          : 'bg-[#f1f5f9] text-[#64748b] hover:bg-[#e2e8f0] hover:text-[#0f172a]'
-                      }`}
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono transition-colors ${effectivePrefix === p
+                        ? 'bg-[#0f172a] text-white font-semibold'
+                        : 'bg-[#f1f5f9] text-[#64748b] hover:bg-[#e2e8f0] hover:text-[#0f172a]'
+                        }`}
                     >
                       {p}@
                     </button>
