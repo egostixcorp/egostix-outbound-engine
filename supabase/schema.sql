@@ -193,3 +193,29 @@ create policy "Team shared access followups" on public.follow_up_jobs
 drop policy if exists "Team shared access sent" on public.sent_messages;
 create policy "Team shared access sent" on public.sent_messages
   for all to authenticated using (true) with check (true);
+
+-- ============================================================================
+-- Supabase Cron (pg_cron + pg_net) for Automated Follow-Ups (Replaces Vercel Cron)
+-- Works on Supabase Free Tier at */15 * * * * (every 15 minutes).
+-- Replace YOUR_VERCEL_DOMAIN and YOUR_CRON_SECRET before running in SQL Editor.
+-- ============================================================================
+-- create extension if not exists pg_cron;
+-- create extension if not exists pg_net;
+--
+-- select cron.unschedule('egostix-process-followups')
+-- where exists (select 1 from cron.job where jobname = 'egostix-process-followups');
+--
+-- select cron.schedule(
+--   'egostix-process-followups',
+--   '*/15 * * * *',
+--   $$
+--   select net.http_post(
+--     url := 'https://YOUR_VERCEL_DOMAIN.vercel.app/api/followups/process',
+--     headers := jsonb_build_object(
+--       'Content-Type', 'application/json',
+--       'Authorization', 'Bearer YOUR_CRON_SECRET'
+--     ),
+--     body := '{"forceAll": false}'::jsonb
+--   );
+--   $$
+-- );
