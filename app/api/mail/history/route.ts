@@ -35,10 +35,25 @@ export async function GET(request: Request) {
         }
         try {
           const res = await resend.emails.get(msg.resendId);
-          if (res.data?.last_event) {
+          if (res.data) {
+            const nextStatus = res.data.last_event
+              ? mapResendEventToStatus(res.data.last_event)
+              : msg.status;
+            const hydratedBody =
+              msg.body && msg.body.trim()
+                ? msg.body
+                : res.data.text || res.data.html || '';
+            const hydratedFormat =
+              msg.body && msg.body.trim()
+                ? msg.format
+                : res.data.text
+                ? 'plain'
+                : 'html';
             updatedMessages[idx] = {
               ...msg,
-              status: mapResendEventToStatus(res.data.last_event),
+              status: nextStatus,
+              body: hydratedBody,
+              format: hydratedFormat,
             };
             syncedWithResend = true;
           }

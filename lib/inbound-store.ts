@@ -42,7 +42,8 @@ export async function fetchInboundEmailDetail(
       cache: 'no-store',
     });
     if (!res.ok) return null;
-    const data = await res.json().catch(() => null);
+    const raw = await res.json().catch(() => null);
+    const data = raw?.data || raw;
     if (!data) return null;
     return {
       text: data.text || undefined,
@@ -82,14 +83,23 @@ export async function syncInboundEmailsFromResend(): Promise<InboundEmailMessage
       const id = item.id || item.email_id;
       if (!id) continue;
       const existing = byId.get(id);
+      let text = item.text || existing?.text;
+      let html = item.html || existing?.html;
+      if (!text && !html) {
+        const detail = await fetchInboundEmailDetail(id);
+        if (detail) {
+          text = detail.text;
+          html = detail.html;
+        }
+      }
       byId.set(id, {
         id: existing?.id || id,
         resendEmailId: id,
         from: item.from || existing?.from || '',
         to: Array.isArray(item.to) ? item.to : existing?.to || [],
         subject: item.subject || existing?.subject || '(No Subject)',
-        text: item.text || existing?.text,
-        html: item.html || existing?.html,
+        text,
+        html,
         receivedAt: item.created_at || existing?.receivedAt || new Date().toISOString(),
       });
     }

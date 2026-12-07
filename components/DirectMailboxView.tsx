@@ -67,6 +67,7 @@ export default function DirectMailboxView() {
   const [showLeadPicker, setShowLeadPicker] = useState(false);
   const [leadSearch, setLeadSearch] = useState('');
   const [rightPaneTab, setRightPaneTab] = useState<'preview' | 'brief'>('preview');
+  const [expandedQuotedIds, setExpandedQuotedIds] = useState<Record<string, boolean>>({});
   const [showPreview, setShowPreview] = useState(settings.defaultMailboxPreview);
   const [autoFollowUp, setAutoFollowUp] = useState(settings.autoFollowUpEnabled);
 
@@ -833,44 +834,90 @@ export default function DirectMailboxView() {
               </div>
             ) : (
               <div className="divide-y divide-[#f1f5f9]">
-                {inboxMessages.map((msg) => (
-                  <div key={msg.id} className="p-4 space-y-2 hover:bg-slate-50/70 transition-colors">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0f172a] truncate">{msg.subject}</div>
-                        <div className="text-[11px] font-mono text-[#475569] truncate">
-                          From: {msg.from}
+                {inboxMessages.map((msg) => {
+                  const rawText =
+                    msg.text ||
+                    msg.html?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() ||
+                    '';
+                  const quoteIdx = rawText.search(/\r?\nOn .+wrote:\s*[\r\n]/i);
+                  const latestReply =
+                    quoteIdx > -1 ? rawText.slice(0, quoteIdx).trim() : rawText.trim();
+                  const quotedThread = quoteIdx > -1 ? rawText.slice(quoteIdx).trim() : '';
+                  const isQuoteOpen = Boolean(expandedQuotedIds[msg.id]);
+                  const senderInitial = (msg.from.trim()[0] || '?').toUpperCase();
+
+                  return (
+                    <div key={msg.id} className="p-4 space-y-2.5 hover:bg-slate-50/60 transition-colors">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <div className="w-7 h-7 rounded-full bg-blue-50 border border-blue-200 text-[#2563eb] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                            {senderInitial}
+                          </div>
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="text-xs font-bold text-[#0f172a] truncate">
+                              {msg.subject}
+                            </div>
+                            <div className="text-[11px] font-mono text-[#475569] truncate">
+                              From: <span className="text-[#0f172a]">{msg.from}</span>
+                              {msg.to?.length > 0 && (
+                                <span className="text-[#94a3b8]"> → {msg.to.join(', ')}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[10px] font-mono text-[#94a3b8]">
+                            {new Date(msg.receivedAt).toLocaleString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const match = msg.from.match(/<([^>]+)>/);
+                              const replyAddr = (match?.[1] || msg.from).trim();
+                              setRecipients([replyAddr]);
+                              setSubject(
+                                msg.subject.startsWith('Re:') ? msg.subject : `Re: ${msg.subject}`
+                              );
+                              setActiveTab('compose');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50 text-[#2563eb] hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold"
+                          >
+                            <Reply className="w-3 h-3" />
+                            <span>Reply</span>
+                          </button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] font-mono text-[#94a3b8]">
-                          {new Date(msg.receivedAt).toLocaleString()}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const match = msg.from.match(/<([^>]+)>/);
-                            const replyAddr = (match?.[1] || msg.from).trim();
-                            setRecipients([replyAddr]);
-                            setSubject(
-                              msg.subject.startsWith('Re:') ? msg.subject : `Re: ${msg.subject}`
-                            );
-                            setActiveTab('compose');
-                          }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-[#2563eb] hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold"
-                        >
-                          <Reply className="w-3 h-3" />
-                          <span>Reply</span>
-                        </button>
+
+                      <div className="pl-9 space-y-2">
+                        <div className="text-xs text-[#0f172a] bg-white border border-[#e2e8f0] rounded-lg p-3 whitespace-pre-wrap leading-relaxed">
+                          {latestReply || '(No text body — click Sync Resend Inbox to fetch)'}
+                        </div>
+
+                        {quotedThread && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedQuotedIds((prev) => ({
+                                  ...prev,
+                                  [msg.id]: !prev[msg.id],
+                                }))
+                              }
+                              className="text-[10px] font-semibold text-[#64748b] hover:text-[#0f172a] px-2 py-0.5 rounded bg-[#f1f5f9] border border-[#e2e8f0]"
+                            >
+                              {isQuoteOpen ? 'Hide quoted thread' : 'Show quoted thread'}
+                            </button>
+                            {isQuoteOpen && (
+                              <div className="mt-1.5 text-[11px] text-[#64748b] bg-[#f8fafc] border border-[#e2e8f0] rounded-lg p-2.5 whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto">
+                                {quotedThread}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
-                    {msg.text && (
-                      <div className="text-xs text-[#334155] bg-[#f8fafc] border border-[#e2e8f0] rounded-lg p-2.5 whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto">
-                        {msg.text}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
