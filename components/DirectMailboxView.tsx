@@ -13,8 +13,12 @@ import {
   Search,
   PanelRightOpen,
   UserCheck,
+  Inbox,
+  RefreshCw,
+  Reply,
 } from 'lucide-react';
 import { Lead, DirectEmailMessage, BrandId, FollowUpJob } from '@/lib/types';
+import type { InboundEmailMessage } from '@/lib/inbound-store';
 import {
   SequenceTemplateItem,
   interpolateTemplateVariables,
@@ -46,7 +50,9 @@ export default function DirectMailboxView() {
 
   const isMockMode = domainInfo ? domainInfo.isMock : true;
 
-  const [activeTab, setActiveTab] = useState<'compose' | 'sent' | 'followups'>('compose');
+  const [activeTab, setActiveTab] = useState<'compose' | 'inbox' | 'sent' | 'followups'>('compose');
+  const [inboxMessages, setInboxMessages] = useState<InboundEmailMessage[]>([]);
+  const [isSyncingInbox, setIsSyncingInbox] = useState(false);
   const [useSandboxFrom, setUseSandboxFrom] = useState(settings.defaultSandboxMode);
 
   const [recipientInput, setRecipientInput] = useState('');
@@ -338,6 +344,23 @@ export default function DirectMailboxView() {
   const scheduledFollowUpCount = followUpJobs.filter((j) => j.status === 'scheduled').length;
   const repliedFollowUpCount = followUpJobs.filter((j) => j.status === 'replied').length;
 
+  const loadInbox = useCallback(async (sync = false) => {
+    if (sync) setIsSyncingInbox(true);
+    try {
+      const res = await fetch(`/api/mail/inbox${sync ? '?sync=true' : ''}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (Array.isArray(data.messages)) setInboxMessages(data.messages);
+    } catch (err) {
+      console.error('Failed to load inbox', err);
+    } finally {
+      if (sync) setIsSyncingInbox(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadInbox(true);
+  }, [loadInbox]);
+
   return (
     <div className="space-y-4">
       <MailboxAnalyticsStrip
@@ -352,9 +375,11 @@ export default function DirectMailboxView() {
         activeTab={activeTab}
         onSelectTab={(tab) => {
           setActiveTab(tab);
+          if (tab === 'inbox') void loadInbox(true);
           if (tab === 'sent') fetchSentHistory();
           if (tab === 'followups') fetchFollowUps();
         }}
+        inboxCount={inboxMessages.length}
         sentCount={sentHistory.length}
         scheduledFollowUpCount={scheduledFollowUpCount}
         templateBrandTab={templateBrandTab}
@@ -510,7 +535,24 @@ export default function DirectMailboxView() {
                                     : leads;
 
                                   if (filtered.length === 0) {
-                                    return (
+                                    const loadInbox = useCallback(async (sync = false) => {
+    if (sync) setIsSyncingInbox(true);
+    try {
+      const res = await fetch(`/api/mail/inbox${sync ? '?sync=true' : ''}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (Array.isArray(data.messages)) setInboxMessages(data.messages);
+    } catch (err) {
+      console.error('Failed to load inbox', err);
+    } finally {
+      if (sync) setIsSyncingInbox(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadInbox(true);
+  }, [loadInbox]);
+
+  return (
                                       <div className="p-3 text-center text-slate-400 text-xs">
                                         {leads.length === 0 ? 'No leads loaded.' : 'No matching leads.'}
                                       </div>
@@ -755,6 +797,80 @@ export default function DirectMailboxView() {
                     isMockMode={isMockMode}
                   />
                 )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'inbox' && (
+          <div className="bg-white rounded-xl border border-[#e2e8f0] shadow-xs overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e2e8f0] bg-[#f8fafc] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Inbox className="w-4 h-4 text-[#2563eb]" />
+                <span className="text-xs font-bold text-[#0f172a]">
+                  Inbound Replies ({inboxMessages.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadInbox(true)}
+                disabled={isSyncingInbox}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#e2e8f0] bg-white hover:bg-slate-50 text-[11px] font-semibold text-[#334155]"
+              >
+                <RefreshCw className={`w-3 h-3 ${isSyncingInbox ? 'animate-spin' : ''}`} />
+                <span>Sync Resend Inbox</span>
+              </button>
+            </div>
+
+            {inboxMessages.length === 0 ? (
+              <div className="p-10 text-center space-y-1.5">
+                <div className="text-xs font-semibold text-[#0f172a]">No inbound replies yet</div>
+                <p className="text-[11px] text-[#64748b] max-w-md mx-auto">
+                  Enable <strong>Receiving</strong> on your outreach domain in Resend and point the{' '}
+                  <code className="font-mono">email.received</code> webhook to{' '}
+                  <code className="font-mono">/api/webhooks/resend</code>.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#f1f5f9]">
+                {inboxMessages.map((msg) => (
+                  <div key={msg.id} className="p-4 space-y-2 hover:bg-slate-50/70 transition-colors">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#0f172a] truncate">{msg.subject}</div>
+                        <div className="text-[11px] font-mono text-[#475569] truncate">
+                          From: {msg.from}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] font-mono text-[#94a3b8]">
+                          {new Date(msg.receivedAt).toLocaleString()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const match = msg.from.match(/<([^>]+)>/);
+                            const replyAddr = (match?.[1] || msg.from).trim();
+                            setRecipients([replyAddr]);
+                            setSubject(
+                              msg.subject.startsWith('Re:') ? msg.subject : `Re: ${msg.subject}`
+                            );
+                            setActiveTab('compose');
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-[#2563eb] hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold"
+                        >
+                          <Reply className="w-3 h-3" />
+                          <span>Reply</span>
+                        </button>
+                      </div>
+                    </div>
+                    {msg.text && (
+                      <div className="text-xs text-[#334155] bg-[#f8fafc] border border-[#e2e8f0] rounded-lg p-2.5 whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto">
+                        {msg.text}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </div>

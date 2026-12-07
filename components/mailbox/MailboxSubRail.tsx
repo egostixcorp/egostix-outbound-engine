@@ -2,13 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { FileText, SendHorizontal, Clock, GripVertical, FolderPlus } from 'lucide-react';
+import { FileText, SendHorizontal, Clock, GripVertical, FolderPlus, Inbox } from 'lucide-react';
 import { BrandId } from '@/lib/types';
 import { SequenceTemplateItem, CampaignFolder } from '@/lib/template-store';
 
 interface MailboxSubRailProps {
-  activeTab: 'compose' | 'sent' | 'followups';
-  onSelectTab: (tab: 'compose' | 'sent' | 'followups') => void;
+  activeTab: 'compose' | 'inbox' | 'sent' | 'followups';
+  onSelectTab: (tab: 'compose' | 'inbox' | 'sent' | 'followups') => void;
+  inboxCount: number;
   sentCount: number;
   scheduledFollowUpCount: number;
   templateBrandTab: BrandId;
@@ -24,6 +25,7 @@ interface MailboxSubRailProps {
 export default function MailboxSubRail({
   activeTab,
   onSelectTab,
+  inboxCount,
   sentCount,
   scheduledFollowUpCount,
   templateBrandTab,
@@ -50,6 +52,28 @@ export default function MailboxSubRail({
           <span className="flex items-center gap-2">
             <FileText className="w-3.5 h-3.5" />
             <span>Compose</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectTab('inbox')}
+          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md font-medium transition-colors ${
+            activeTab === 'inbox'
+              ? 'bg-[#0f172a] text-white font-semibold'
+              : 'text-[#475569] hover:bg-slate-50'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Inbox className="w-3.5 h-3.5" />
+            <span>Inbox / Replies</span>
+          </span>
+          <span
+            className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold ${
+              activeTab === 'inbox' ? 'bg-slate-800 text-slate-200' : 'bg-[#f1f5f9] text-[#64748b]'
+            }`}
+          >
+            {inboxCount}
           </span>
         </button>
 
