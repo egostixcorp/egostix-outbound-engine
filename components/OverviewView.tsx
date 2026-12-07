@@ -13,7 +13,6 @@ import {
   Settings,
   ArrowRight,
   CheckCircle2,
-  MousePointerClick,
   Copy,
   ExternalLink,
   RefreshCw,

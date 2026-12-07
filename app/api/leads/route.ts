@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getLeads, addLeads, clearLeads, updateLeadFields, logLeadActivity } from '@/lib/leads-store';
-import { fetchLeadsFromSupabase } from '@/lib/supabase-sync';
+import { fetchLeadsFromSupabase, syncLeadsToSupabase } from '@/lib/supabase-sync';
 import { writeJsonFile } from '@/lib/storage/file-db';
 import { IndustryCategory } from '@/lib/types';
 
@@ -43,7 +43,13 @@ export async function POST(request: Request) {
 
     if (Array.isArray(body.leads)) {
       addLeads(body.leads);
-      return NextResponse.json({ message: `Added ${body.leads.length} leads`, leads: getLeads() });
+      await syncLeadsToSupabase(body.leads);
+      const remoteLeads = await fetchLeadsFromSupabase();
+      const finalLeads = remoteLeads !== null ? remoteLeads : getLeads();
+      return NextResponse.json({
+        message: `Added ${body.leads.length} leads`,
+        leads: finalLeads,
+      });
     }
 
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });

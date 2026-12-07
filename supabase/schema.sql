@@ -219,3 +219,6 @@ create policy "Team shared access sent" on public.sent_messages
 --   );
 --   $$
 -- );
+
+-- Refresh PostgREST schema cache so new tables are immediately visible
+NOTIFY pgrst, 'reload schema';

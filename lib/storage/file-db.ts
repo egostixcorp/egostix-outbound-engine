@@ -1,7 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
+const DATA_DIR =
+  process.env.VERCEL === '1'
+    ? path.join('/tmp', 'egostix-data')
+    : path.join(process.cwd(), 'data');
 
 /**
  * Ensures the data/ directory exists synchronously

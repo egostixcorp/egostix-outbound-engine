@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": "d00f7216-756b-4b8e-8ef2-ea260e953e1c",
+    "brandId": "egostix_media",
+    "name": "test",
+    "description": "test1",
+    "industry": "Tech/AI",
+    "createdAt": "2026-12-07T12:14:09.811Z"
+  }
+]

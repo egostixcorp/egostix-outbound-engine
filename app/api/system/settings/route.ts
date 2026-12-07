@@ -1,14 +1,24 @@
 import { NextResponse } from 'next/server';
 import { getSettings, updateSettings } from '@/lib/settings-store';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { isMockKey } from '@/lib/resend';
 
 export async function GET() {
+  let schemaMissing = false;
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { error } = await supabase.from('follow_up_jobs').select('id').limit(1);
+    if (error && error.message.toLowerCase().includes('schema cache')) {
+      schemaMissing = true;
+    }
+  }
+
   return NextResponse.json({
     settings: getSettings(),
     environment: {
       supabaseConfigured: isSupabaseConfigured(),
       resendConnected: !isMockKey,
+      schemaMissing,
     },
   });
 }

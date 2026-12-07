@@ -61,7 +61,10 @@ export async function POST(request: Request) {
     const { action, template, folder, folderId, id } = body;
 
     if (action === 'create_folder' && folder?.name) {
-      const folders = getStoredFolders();
+      const remote = await fetchTemplatesAndFoldersFromSupabase();
+      const folders = remote && remote.folders.length > 0 ? remote.folders : getStoredFolders();
+      const currentTemplates =
+        remote && Object.keys(remote.templates).length > 0 ? remote.templates : getStoredTemplates();
       const newFolder: CampaignFolder = {
         id: folder.id || crypto.randomUUID(),
         brandId: folder.brandId || 'egostix_media',
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
         success: true,
         folder: newFolder,
         folders: nextFolders,
-        templates: getStoredTemplates(),
+        templates: currentTemplates,
       });
     }
 
