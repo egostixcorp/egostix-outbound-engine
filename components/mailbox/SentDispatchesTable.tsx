@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   SendHorizontal,
   Reply,
   CheckCircle2,
   AlertCircle,
   FlaskConical,
+  Search,
 } from 'lucide-react';
 import { DirectEmailMessage } from '@/lib/types';
 
@@ -25,52 +26,119 @@ export default function SentDispatchesTable({
   onMarkReplied,
 }: SentDispatchesTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'delivered' | 'sent' | 'failed' | 'simulated'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return sentHistory.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (q) {
+        const hit =
+          item.to.join(', ').toLowerCase().includes(q) ||
+          item.subject.toLowerCase().includes(q) ||
+          item.from.toLowerCase().includes(q) ||
+          (item.body || '').toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [sentHistory, statusFilter, searchQuery]);
+
   return (
     <div className="bg-white rounded-xl border border-[#e2e8f0] shadow-xs overflow-hidden">
-      <div className="px-4 py-3 border-b border-[#e2e8f0] flex items-center justify-between">
-        <div>
-          <h3 className="text-xs font-bold text-[#0f172a] uppercase tracking-wide">
-            Sent Dispatches
-          </h3>
-          <p className="text-[11px] text-[#64748b]">
-            Mark a recipient as replied to automatically cancel pending follow-ups.
-          </p>
+      {/* Header + Filter Bar */}
+      <div className="px-4 py-3 border-b border-[#e2e8f0] bg-[#f8fafc] space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 className="text-xs font-bold text-[#0f172a] uppercase tracking-wider">
+              Sent Dispatches
+            </h3>
+            <p className="text-[11px] text-[#64748b]">
+              Mark a recipient as replied to automatically cancel pending follow-ups.
+            </p>
+          </div>
+          <span className="font-mono text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            {filtered.length} / {sentHistory.length} Sent
+          </span>
         </div>
-        <span className="font-mono text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-          {sentHistory.length} Sent
-        </span>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search recipient, subject, or body..."
+              className="w-full h-7 pl-8 pr-2.5 rounded-lg border border-[#e2e8f0] bg-white text-[11px] text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+            />
+          </div>
+
+          <div className="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-[#e2e8f0] text-[10px]">
+            {(['all', 'delivered', 'sent', 'failed', 'simulated'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-2 py-0.5 rounded font-semibold uppercase cursor-pointer transition-colors ${
+                  statusFilter === st
+                    ? 'bg-[#0f172a] text-white'
+                    : 'text-[#64748b] hover:text-[#0f172a]'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {sentHistory.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="p-10 text-center text-slate-400 space-y-2">
           <SendHorizontal className="w-7 h-7 mx-auto text-slate-300" />
-          <p className="text-xs">No direct emails sent yet.</p>
+          <p className="text-xs">
+            {sentHistory.length === 0
+              ? 'No direct emails sent yet.'
+              : 'No dispatches match your current filter.'}
+          </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-h-[520px] overflow-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+            <thead className="sticky top-0 z-10 bg-[#f8fafc] text-[#475569] font-semibold border-b border-[#e2e8f0] shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
-                <th className="py-2 px-3">Recipient</th>
-                <th className="py-2 px-3">Subject &amp; Body</th>
-                <th className="py-2 px-3 hidden md:table-cell">From</th>
-                <th className="py-2 px-3 text-right">Status / Action</th>
+                <th className="py-2.5 px-3">Recipient</th>
+                <th className="py-2.5 px-3">Subject &amp; Body</th>
+                <th className="py-2.5 px-3 hidden md:table-cell">From</th>
+                <th className="py-2.5 px-3 text-right">Status / Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {sentHistory.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-2 px-3 font-mono font-medium text-slate-900 truncate max-w-[160px]">
-                    {item.to.join(', ')}
+            <tbody className="divide-y divide-[#f1f5f9]">
+              {filtered.map((item) => (
+                <tr key={item.id} className="hover:bg-slate-50/80 transition-colors align-top">
+                  <td className="py-2.5 px-3 max-w-[180px]">
+                    <div className="font-mono font-semibold text-[#0f172a] truncate">
+                      {item.to.join(', ')}
+                    </div>
+                    <div className="text-[10px] font-mono text-[#94a3b8] mt-0.5">
+                      {new Date(item.sentAt).toLocaleString([], {
+                        month: 'short',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </div>
                   </td>
-                  <td className="py-2 px-3 max-w-[320px]">
-                    <div className="font-semibold text-slate-800 truncate">{item.subject}</div>
-                    {item.body && (
+
+                  <td className="py-2.5 px-3 max-w-[340px]">
+                    <div className="font-semibold text-[#0f172a] truncate">{item.subject}</div>
+                    {item.body ? (
                       <div className="mt-0.5">
                         <div
-                          className={`text-[11px] text-[#64748b] ${
+                          className={`text-[11px] text-[#475569] ${
                             expandedId === item.id
-                              ? 'whitespace-pre-wrap bg-[#f8fafc] p-2 rounded border border-[#e2e8f0] mt-1 max-h-36 overflow-y-auto'
+                              ? 'whitespace-pre-wrap bg-[#f8fafc] p-2.5 rounded-lg border border-[#e2e8f0] mt-1 max-h-40 overflow-y-auto leading-relaxed'
                               : 'truncate'
                           }`}
                         >
@@ -85,17 +153,38 @@ export default function SentDispatchesTable({
                           onClick={() =>
                             setExpandedId((prev) => (prev === item.id ? null : item.id))
                           }
-                          className="text-[10px] font-semibold text-[#2563eb] hover:underline mt-0.5"
+                          className="text-[10px] font-semibold text-[#2563eb] hover:underline mt-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] rounded"
                         >
                           {expandedId === item.id ? 'Hide body' : 'Show body'}
                         </button>
                       </div>
+                    ) : (
+                      <span className="text-[10px] text-[#94a3b8]">No body preview</span>
                     )}
                   </td>
-                  <td className="py-2 px-3 text-[11px] text-slate-600 font-mono truncate max-w-[200px] hidden md:table-cell">
-                    {item.from}
+
+                  <td className="py-2.5 px-3 text-[11px] text-[#475569] font-mono max-w-[210px] hidden md:table-cell">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                          item.brandId === 'exelth'
+                            ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                            : item.brandId === 'sandbox'
+                            ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                            : 'bg-blue-50 text-blue-800 border border-blue-200'
+                        }`}
+                      >
+                        {item.brandId === 'exelth'
+                          ? 'Exelth'
+                          : item.brandId === 'sandbox'
+                          ? 'Sandbox'
+                          : 'Media'}
+                      </span>
+                      <span className="truncate">{item.from}</span>
+                    </div>
                   </td>
-                  <td className="py-2 px-3 text-right whitespace-nowrap">
+
+                  <td className="py-2.5 px-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-2">
                       <button
                         type="button"
