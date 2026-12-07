@@ -46,7 +46,7 @@ export default function SequenceTemplatesView({
   const [selectedIndustry, setSelectedIndustry] = useState<IndustryCategory>(
     activeBrand === 'exelth' ? 'Healthcare/Clinics' : 'Tech/AI'
   );
-  const [selectedCapitalTier, setSelectedCapitalTier] = useState<CapitalTier>('>=10L');
+  const [selectedCapitalTier] = useState<CapitalTier>('>=10L');
   const [activeTouch, setActiveTouch] = useState<1 | 2 | 3>(1);
 
   // Create / Rename folder UI state
@@ -533,24 +533,6 @@ export default function SequenceTemplatesView({
                   )
                 )
               )}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="text-[#64748b] font-medium">Valuation:</span>
-              {(['<10L', '>=10L'] as CapitalTier[]).map((tier) => (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => setSelectedCapitalTier(tier)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium ${
-                    selectedCapitalTier === tier
-                      ? 'bg-blue-100 text-blue-900 border border-blue-300 font-semibold'
-                      : 'bg-[#f1f5f9] text-[#64748b]'
-                  }`}
-                >
-                  {tier === '<10L' ? '< ₹10L' : '≥ ₹10L'}
-                </button>
-              ))}
             </div>
 
             <div className="flex items-center gap-1 bg-[#f1f5f9] p-0.5 rounded border border-[#e2e8f0]">

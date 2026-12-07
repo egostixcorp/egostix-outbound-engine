@@ -10,6 +10,9 @@ import {
   ChevronDown,
   ShieldCheck,
   Clock,
+  Search,
+  PanelRightOpen,
+  UserCheck,
 } from 'lucide-react';
 import { Lead, DirectEmailMessage, BrandId, FollowUpJob } from '@/lib/types';
 import {
@@ -20,6 +23,7 @@ import { getBrandConfig, buildCustomFromAddress } from '@/lib/brands';
 import { useOutbound } from '@/components/OutboundProvider';
 import MailboxSubRail from '@/components/mailbox/MailboxSubRail';
 import MailboxPreview from '@/components/mailbox/MailboxPreview';
+import MailboxLeadBrief from '@/components/mailbox/MailboxLeadBrief';
 import SentDispatchesTable from '@/components/mailbox/SentDispatchesTable';
 import FollowUpQueueTable from '@/components/mailbox/FollowUpQueueTable';
 import MailboxAnalyticsStrip from '@/components/mailbox/MailboxAnalyticsStrip';
@@ -37,6 +41,7 @@ export default function DirectMailboxView() {
     settings,
     refreshQuotaStats,
     refreshLeads,
+    updateLead,
   } = useOutbound();
 
   const isMockMode = domainInfo ? domainInfo.isMock : true;
@@ -54,6 +59,8 @@ export default function DirectMailboxView() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [showLeadPicker, setShowLeadPicker] = useState(false);
+  const [leadSearch, setLeadSearch] = useState('');
+  const [rightPaneTab, setRightPaneTab] = useState<'preview' | 'brief'>('preview');
   const [showPreview, setShowPreview] = useState(settings.defaultMailboxPreview);
   const [autoFollowUp, setAutoFollowUp] = useState(settings.autoFollowUpEnabled);
 
@@ -468,29 +475,90 @@ export default function DirectMailboxView() {
                           </button>
 
                           {showLeadPicker && (
-                            <div className="absolute right-0 top-full mt-1 w-64 bg-white border border-[#e2e8f0] rounded-lg shadow-lg z-30 max-h-56 overflow-y-auto p-1 text-xs">
-                              <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">
-                                Pipeline Leads ({leads.length})
-                              </div>
-                              {leads.length === 0 ? (
-                                <div className="p-3 text-center text-slate-400 text-xs">
-                                  No leads loaded.
+                            <div className="absolute right-0 top-full mt-1 w-80 bg-white border border-[#e2e8f0] rounded-xl shadow-lg z-30 overflow-hidden text-xs">
+                              <div className="p-2 border-b border-[#f1f5f9] bg-[#f8fafc] space-y-1.5">
+                                <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase px-0.5">
+                                  <span>Pipeline Leads ({leads.length})</span>
+                                  <span>Click to pick • Icon to open</span>
                                 </div>
-                              ) : (
-                                leads.map((l) => (
-                                  <button
-                                    key={l.id}
-                                    type="button"
-                                    onClick={() => pickLeadAsRecipient(l)}
-                                    className="w-full text-left p-1.5 hover:bg-slate-50 rounded text-xs space-y-0.5 transition-colors"
-                                  >
-                                    <strong className="text-[#0f172a] block truncate">{l.companyName}</strong>
-                                    <span className="text-[#64748b] text-[10px] block truncate">
-                                      {l.founderName} • {l.email}
-                                    </span>
-                                  </button>
-                                ))
-                              )}
+                                <div className="relative">
+                                  <Search className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
+                                  <input
+                                    type="text"
+                                    value={leadSearch}
+                                    onChange={(e) => setLeadSearch(e.target.value)}
+                                    placeholder="Search company, owner, locality, signal..."
+                                    autoFocus
+                                    className="w-full h-7 pl-7 pr-2 rounded-md border border-[#e2e8f0] bg-white text-[11px] text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="max-h-60 overflow-y-auto p-1 space-y-0.5">
+                                {(() => {
+                                  const q = leadSearch.toLowerCase().trim();
+                                  const filtered = q
+                                    ? leads.filter(
+                                        (l) =>
+                                          l.companyName.toLowerCase().includes(q) ||
+                                          l.founderName.toLowerCase().includes(q) ||
+                                          (l.email || '').toLowerCase().includes(q) ||
+                                          (l.locality || '').toLowerCase().includes(q) ||
+                                          (l.signalGap || '').toLowerCase().includes(q) ||
+                                          (l.socialHandle || '').toLowerCase().includes(q)
+                                      )
+                                    : leads;
+
+                                  if (filtered.length === 0) {
+                                    return (
+                                      <div className="p-3 text-center text-slate-400 text-xs">
+                                        {leads.length === 0 ? 'No leads loaded.' : 'No matching leads.'}
+                                      </div>
+                                    );
+                                  }
+
+                                  return filtered.map((l) => (
+                                    <div
+                                      key={l.id}
+                                      onDoubleClick={() => {
+                                        setSelectedLead(l);
+                                        setRightPaneTab('brief');
+                                        setShowPreview(true);
+                                        setShowLeadPicker(false);
+                                      }}
+                                      className="flex items-center justify-between gap-1.5 p-1.5 hover:bg-slate-50 rounded-lg transition-colors group"
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() => pickLeadAsRecipient(l)}
+                                        className="flex-1 min-w-0 text-left space-y-0.5"
+                                      >
+                                        <strong className="text-[#0f172a] block truncate">
+                                          {l.companyName}
+                                        </strong>
+                                        <span className="text-[#64748b] text-[10px] block truncate">
+                                          {l.founderName} • {l.email || l.socialHandle || 'Social / DM'}
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setSelectedLead(l);
+                                          setRightPaneTab('brief');
+                                          setShowPreview(true);
+                                          setShowLeadPicker(false);
+                                        }}
+                                        title={`Inspect ${l.companyName} in Lead Brief`}
+                                        aria-label={`Inspect ${l.companyName} in Lead Brief`}
+                                        className="p-1.5 rounded-md text-[#64748b] hover:text-[#2563eb] hover:bg-blue-50 shrink-0 transition-colors"
+                                      >
+                                        <PanelRightOpen className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  ));
+                                })()}
+                              </div>
                             </div>
                           )}
                         </div>
@@ -627,16 +695,67 @@ export default function DirectMailboxView() {
             </div>
 
             {showPreview && (
-              <MailboxPreview
-                subject={subject}
-                body={body}
-                activeFromEmail={activeFromEmail}
-                activeReplyTo={activeReplyTo}
-                recipients={recipients}
-                selectedSender={selectedSender}
-                brandConfig={brandConfig}
-                isMockMode={isMockMode}
-              />
+              <div className="xl:col-span-5 space-y-2.5">
+                <div className="bg-white p-1 rounded-lg border border-[#e2e8f0] inline-flex items-center gap-1 w-full">
+                  <button
+                    type="button"
+                    onClick={() => setRightPaneTab('brief')}
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                      rightPaneTab === 'brief'
+                        ? 'bg-[#0f172a] text-white shadow-xs'
+                        : 'text-[#64748b] hover:text-[#0f172a] hover:bg-[#f8fafc]'
+                    }`}
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Lead Brief</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightPaneTab('preview')}
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                      rightPaneTab === 'preview'
+                        ? 'bg-[#0f172a] text-white shadow-xs'
+                        : 'text-[#64748b] hover:text-[#0f172a] hover:bg-[#f8fafc]'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Live Preview</span>
+                  </button>
+                </div>
+
+                {rightPaneTab === 'brief' ? (
+                  <MailboxLeadBrief
+                    lead={selectedLead ? leads.find((l) => l.id === selectedLead.id) || selectedLead : null}
+                    onAddRecipient={(l) => pickLeadAsRecipient(l)}
+                    onInsertPitch={(l) => {
+                      if (!subject.trim()) {
+                        setSubject(`Quick question regarding ${l.companyName}`);
+                      }
+                      if (l.pitchAngle) {
+                        setBody((prev) =>
+                          prev.trim() ? `${prev}\n\n${l.pitchAngle}` : l.pitchAngle || ''
+                        );
+                      }
+                    }}
+                    onSaveLead={async (id, updates, activity) => {
+                      const updated = await updateLead(id, updates, activity);
+                      if (updated) setSelectedLead(updated);
+                      return updated;
+                    }}
+                  />
+                ) : (
+                  <MailboxPreview
+                    subject={subject}
+                    body={body}
+                    activeFromEmail={activeFromEmail}
+                    activeReplyTo={activeReplyTo}
+                    recipients={recipients}
+                    selectedSender={selectedSender}
+                    brandConfig={brandConfig}
+                    isMockMode={isMockMode}
+                  />
+                )}
+              </div>
             )}
           </div>
         )}

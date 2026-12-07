@@ -3,24 +3,26 @@ import { getSentMessages, clearSentMessages } from '@/lib/sent-store';
 import { fetchSentMessagesFromSupabase } from '@/lib/supabase-sync';
 import { writeJsonFile } from '@/lib/storage/file-db';
 import { resend, isMockKey } from '@/lib/resend';
-import { DirectEmailMessage } from '@/lib/types';
+import {
+  fetchLiveResendEmails,
+  mapResendEventToStatus,
+  mergeSentWithResend,
+} from '@/lib/resend-sync';
 
-function mapResendEventToStatus(event?: string | null): DirectEmailMessage['status'] {
-  if (!event) return 'sent';
-  const lower = event.toLowerCase();
-  if (lower === 'delivered' || lower === 'opened' || lower === 'clicked') return 'delivered';
-  if (lower === 'bounced' || lower === 'complained' || lower === 'failed') return 'failed';
-  return 'sent';
-}
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const syncResend = url.searchParams.get('syncResend') === 'true';
+  const syncResend = url.searchParams.get('syncResend') !== 'false';
 
-  const remoteMessages = await fetchSentMessagesFromSupabase();
-  let messages = remoteMessages !== null ? remoteMessages : getSentMessages();
+  const [remoteMessages, liveResend] = await Promise.all([
+    fetchSentMessagesFromSupabase(),
+    syncResend ? fetchLiveResendEmails() : Promise.resolve({ emails: [], keyScope: 'mock' as const }),
+  ]);
 
-  let syncedWithResend = false;
+  const stored = remoteMessages !== null ? remoteMessages : getSentMessages();
+  let messages = mergeSentWithResend(stored, liveResend.emails);
+  let syncedWithResend = liveResend.emails.length > 0;
 
   if (syncResend && !isMockKey && messages.length > 0) {
     const updatedMessages = [...messages];
@@ -41,7 +43,7 @@ export async function GET(request: Request) {
             syncedWithResend = true;
           }
         } catch {
-          // Ignore restricted_api_key or transient lookup errors per message
+          // Ignore transient lookup errors per message
         }
       })
     );
@@ -56,6 +58,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     total: messages.length,
     syncedWithResend,
+    keyScope: liveResend.keyScope,
     messages,
   });
 }

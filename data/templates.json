@@ -1,1 +1,15 @@
-{}
+{
+  "egostix_media_d00f7216-756b-4b8e-8ef2-ea260e953e1c_touch1": {
+    "id": "egostix_media_d00f7216-756b-4b8e-8ef2-ea260e953e1c_touch1",
+    "brandId": "egostix_media",
+    "folderId": "d00f7216-756b-4b8e-8ef2-ea260e953e1c",
+    "folderName": "test",
+    "industry": "Tech/AI",
+    "capitalTier": ">=10L",
+    "touchStage": 1,
+    "name": "test — Touch 1",
+    "subject": "just",
+    "body": "hi",
+    "isCustomized": true
+  }
+}

@@ -291,7 +291,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
   };
 
   const bulkSentCount = leads.filter((l) => l.status === 'sent').length;
-  const sentCount = Math.max(persistentSentCount, bulkSentCount);
+  const sentCount = persistentSentCount > 0 ? persistentSentCount : bulkSentCount;
 
   return (
     <OutboundContext.Provider

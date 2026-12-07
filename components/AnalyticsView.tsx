@@ -29,9 +29,8 @@ export default function AnalyticsView({
   isMockMode: _isMockMode = true,
   leads = [],
 }: AnalyticsViewProps) {
-  const { settings } = useOutbound();
+  const { settings, refreshQuotaStats } = useOutbound();
   const MONTHLY_LIMIT = settings.monthlyQuotaLimit || 3000;
-  const quotaPercentage = Math.min(Math.round((sentCount / MONTHLY_LIMIT) * 100), 100);
 
   // Compute live operational breakdowns from leads
   const exelthLeads = leads.filter((l) => l.brandId === 'exelth');
@@ -50,15 +49,28 @@ export default function AnalyticsView({
   const touch2Count = leads.filter((l) => l.touchStage === 2).length;
   const touch3Count = leads.filter((l) => l.touchStage === 3).length;
 
-  // Capital Tiers
-  const seedCount = leads.filter((l) => l.capitalTier === '<10L').length;
-  const growthCount = leads.filter((l) => l.capitalTier === '>=10L').length;
+  // Outreach Channels
+  const emailReadyCount = leads.filter((l) => Boolean(l.email)).length;
+  const socialOnlyCount = leads.filter((l) => !l.email).length;
   const tier1Count = leads.filter((l) => l.score >= 75).length;
 
   // Recent Sent Messages History & Follow-Up Stats
   const [recentSends, setRecentSends] = useState<DirectEmailMessage[]>([]);
   const [isSyncingResend, setIsSyncingResend] = useState(false);
   const [showAllDispatches, setShowAllDispatches] = useState(false);
+  const [liveStats, setLiveStats] = useState<{
+    totalSentCount: number;
+    dailySentCount: number;
+    receivingCount: number;
+    keyScope: 'full_access' | 'sending_only' | 'mock';
+    breakdown: { egostix_media: number; exelth: number; sandbox: number };
+  }>({
+    totalSentCount: sentCount,
+    dailySentCount: 0,
+    receivingCount: 0,
+    keyScope: 'mock',
+    breakdown: { egostix_media: 0, exelth: 0, sandbox: 0 },
+  });
   const [followUpStats, setFollowUpStats] = useState<{
     scheduled: number;
     sent: number;
@@ -66,14 +78,41 @@ export default function AnalyticsView({
     storage: string;
   }>({ scheduled: 0, sent: 0, replied: 0, storage: 'local' });
 
-  const loadRecentDispatches = async (syncResend = false) => {
+  const loadRecentDispatches = async (syncResend = true) => {
     if (syncResend) setIsSyncingResend(true);
     try {
-      const r = await fetch(`/api/mail/history${syncResend ? '?syncResend=true' : ''}`);
-      const data = await r.json();
-      if (data.messages) setRecentSends(data.messages);
+      const [histRes, statsRes, fuRes] = await Promise.all([
+        fetch(`/api/mail/history?syncResend=${syncResend ? 'true' : 'false'}`, { cache: 'no-store' }),
+        fetch('/api/system/stats', { cache: 'no-store' }),
+        fetch('/api/followups', { cache: 'no-store' }),
+      ]);
+      const [histData, statsData, fuData] = await Promise.all([
+        histRes.json(),
+        statsRes.json(),
+        fuRes.json(),
+      ]);
+
+      if (histData.messages) setRecentSends(histData.messages);
+      if (statsData && typeof statsData.totalSentCount === 'number') {
+        setLiveStats({
+          totalSentCount: statsData.totalSentCount,
+          dailySentCount: statsData.dailySentCount || 0,
+          receivingCount: statsData.receivingCount || 0,
+          keyScope: statsData.keyScope || 'mock',
+          breakdown: statsData.breakdown || { egostix_media: 0, exelth: 0, sandbox: 0 },
+        });
+      }
+      if (fuData.stats) {
+        setFollowUpStats({
+          scheduled: fuData.stats.scheduled || 0,
+          sent: fuData.stats.sent || 0,
+          replied: fuData.stats.replied || 0,
+          storage: fuData.storage || 'local',
+        });
+      }
+      void refreshQuotaStats();
     } catch (err) {
-      console.error('Failed to load recent sends', err);
+      console.error('Failed to load real-time analytics', err);
     } finally {
       if (syncResend) setIsSyncingResend(false);
     }
@@ -81,21 +120,20 @@ export default function AnalyticsView({
 
   useEffect(() => {
     void loadRecentDispatches(true);
-
-    fetch('/api/followups')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.stats) {
-          setFollowUpStats({
-            scheduled: data.stats.scheduled || 0,
-            sent: data.stats.sent || 0,
-            replied: data.stats.replied || 0,
-            storage: data.storage || 'local',
-          });
-        }
-      })
-      .catch((err) => console.error('Failed to load follow-up stats', err));
+    const interval = setInterval(() => void loadRecentDispatches(true), 15000);
+    const onFocus = () => void loadRecentDispatches(true);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
   }, []);
+
+  const effectiveSentCount =
+    liveStats.keyScope === 'full_access'
+      ? liveStats.totalSentCount
+      : Math.max(sentCount, liveStats.totalSentCount, recentSends.length);
+  const effectiveQuotaPct = Math.min(Math.round((effectiveSentCount / MONTHLY_LIMIT) * 100), 100);
 
   return (
     <div className="space-y-4">
@@ -107,33 +145,33 @@ export default function AnalyticsView({
             Monthly Quota Utilization
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-[#0f172a]">{sentCount}</span>
+            <span className="text-2xl font-bold font-mono text-[#0f172a]">{effectiveSentCount}</span>
             <span className="text-xs font-mono text-[#64748b]">/ {MONTHLY_LIMIT} emails</span>
           </div>
           <div className="w-full bg-[#f1f5f9] h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-[#2563eb] h-full rounded-full transition-all duration-500"
-              style={{ width: `${Math.max(quotaPercentage, 2)}%` }}
+              style={{ width: `${Math.max(effectiveQuotaPct, 2)}%` }}
             ></div>
           </div>
           <span className="text-[10px] text-[#64748b] block font-mono">
-            {MONTHLY_LIMIT - sentCount} emails remaining this cycle
+            {Math.max(0, MONTHLY_LIMIT - effectiveSentCount)} emails remaining this cycle
           </span>
         </div>
 
-        {/* Card 2: Daily Pacing */}
+        {/* Card 2: Daily Limit (Resend Live) */}
         <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-2">
           <div className="text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
-            Daily Batch Pacing
+            Daily Resend Limit
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold font-mono text-emerald-600">
-              {settings.dailyBatchTarget}
+              {liveStats.dailySentCount}
             </span>
-            <span className="text-xs font-mono text-[#64748b]">per day target</span>
+            <span className="text-xs font-mono text-[#64748b]">/ 100 today (target {settings.dailyBatchTarget})</span>
           </div>
-          <p className="text-[10px] text-[#64748b]">
-            Human-paced delivery preserves 99%+ primary inbox placement.
+          <p className="text-[10px] text-[#64748b] font-mono">
+            Sending: {liveStats.totalSentCount} • Receiving: {liveStats.receivingCount}
           </p>
         </div>
 
@@ -171,6 +209,50 @@ export default function AnalyticsView({
       </div>
 
       {/* Operational Breakdown Grid: Brand & Vertical Distribution + Stage & Capital Metrics */}
+      {/* Live Sender Domain Breakdown (Resend Real-Time) */}
+      <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a]">
+              Live Resend Sender Domain Breakdown
+            </h3>
+          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f8fafc] border border-[#e2e8f0] text-[#475569] uppercase">
+            Key: {liveStats.keyScope.replace('_', ' ')} • Auto-syncs every 15s
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+          <div className="p-3 rounded-lg bg-amber-50/60 border border-amber-200 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase text-amber-800 block">
+                Sandbox
+              </span>
+              <span className="text-[#0f172a] font-semibold">onboarding@resend.dev</span>
+            </div>
+            <span className="text-lg font-bold text-amber-950">{liveStats.breakdown.sandbox}</span>
+          </div>
+          <div className="p-3 rounded-lg bg-blue-50/60 border border-blue-200 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase text-blue-800 block">
+                Egostix Media
+              </span>
+              <span className="text-[#0f172a] font-semibold">outreach.egostix.com</span>
+            </div>
+            <span className="text-lg font-bold text-blue-950">{liveStats.breakdown.egostix_media}</span>
+          </div>
+          <div className="p-3 rounded-lg bg-teal-50/60 border border-teal-200 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase text-teal-800 block">
+                Exelth
+              </span>
+              <span className="text-[#0f172a] font-semibold">outreach.exelth.com</span>
+            </div>
+            <span className="text-lg font-bold text-teal-950">{liveStats.breakdown.exelth}</span>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         
         {/* Panel 1: Brand & Vertical Allocation */}
@@ -245,7 +327,7 @@ export default function AnalyticsView({
         <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a] flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#2563eb]" /> Sequence Stages & Valuation Tiers
+              <Layers className="w-4 h-4 text-[#2563eb]" /> Sequence Stages & Outreach Channels
             </h3>
             <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
               Ready for Send
@@ -279,27 +361,27 @@ export default function AnalyticsView({
             </div>
           </div>
 
-          {/* Capital Valuation Distribution */}
+          {/* Outreach Channel Readiness */}
           <div className="pt-2 border-t border-slate-100 space-y-2 text-xs">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              Authorized Capital Brackets
+              Outreach Channel Readiness
             </span>
 
             <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-              <div className="p-2 rounded bg-amber-50/60 border border-amber-200/80 flex items-center justify-between">
+              <div className="p-2 rounded bg-emerald-50/60 border border-emerald-200/80 flex items-center justify-between">
                 <div>
-                  <span className="text-amber-900 font-bold block text-[11px]">&lt; ₹10L Seed Tier</span>
-                  <span className="text-amber-700 text-[10px]">Lean Launch Scope</span>
+                  <span className="text-emerald-900 font-bold block text-[11px]">Email Ready</span>
+                  <span className="text-emerald-700 text-[10px]">Resend Direct / Batch</span>
                 </div>
-                <span className="text-base font-bold text-amber-950">{seedCount}</span>
+                <span className="text-base font-bold text-emerald-950">{emailReadyCount}</span>
               </div>
 
               <div className="p-2 rounded bg-blue-50/60 border border-blue-200/80 flex items-center justify-between">
                 <div>
-                  <span className="text-blue-900 font-bold block text-[11px]">≥ ₹10L Growth Tier</span>
-                  <span className="text-blue-700 text-[10px]">Production Architecture</span>
+                  <span className="text-blue-900 font-bold block text-[11px]">Social / DM Only</span>
+                  <span className="text-blue-700 text-[10px]">Kanban & Pitch Copy</span>
                 </div>
-                <span className="text-base font-bold text-blue-950">{growthCount}</span>
+                <span className="text-base font-bold text-blue-950">{socialOnlyCount}</span>
               </div>
             </div>
           </div>
