@@ -1,15 +1,200 @@
 {
-  "egostix_media_d00f7216-756b-4b8e-8ef2-ea260e953e1c_touch1": {
-    "id": "egostix_media_d00f7216-756b-4b8e-8ef2-ea260e953e1c_touch1",
+  "egostix_media::angle-real-estate-visits::touch_1": {
+    "id": "egostix_media::angle-real-estate-visits::touch_1",
     "brandId": "egostix_media",
-    "folderId": "d00f7216-756b-4b8e-8ef2-ea260e953e1c",
-    "folderName": "test",
-    "industry": "Tech/AI",
+    "folderId": "angle-real-estate-visits",
+    "industry": "Creator/Web",
     "capitalTier": ">=10L",
     "touchStage": 1,
-    "name": "test — Touch 1",
-    "subject": "just",
-    "body": "hi",
-    "isCustomized": true
+    "subject": "Quick idea for {{company_name}} site-visit inquiries",
+    "body": "Hi {{founder_first_name}},\n\nI was looking at {{company_name}} in {{city}} and noticed your properties are getting good attention.\n\nMost buyers browsing on their phone leave if they have to fill a long form or wait for a callback. We help real estate teams add a simple 1-tap WhatsApp & site-visit booking flow so interested buyers book right away.\n\nWould you be open to a quick 2-minute example of how it looks?\n\nWarm regards,\n{{sender_name}}\nEgostix Media",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-real-estate-visits::touch_2": {
+    "id": "egostix_media::angle-real-estate-visits::touch_2",
+    "brandId": "egostix_media",
+    "folderId": "angle-real-estate-visits",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 2,
+    "subject": "Re: Quick idea for {{company_name}} site-visit inquiries",
+    "body": "Hi {{founder_first_name}},\n\nJust following up on my note below.\n\nEven a small change—like letting buyers pick a weekend slot or message your team directly on WhatsApp from your page—usually lifts booked site visits noticeably.\n\nHappy to share a quick sample tailored for {{company_name}} if you'd like to see it.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-real-estate-visits::touch_3": {
+    "id": "egostix_media::angle-real-estate-visits::touch_3",
+    "brandId": "egostix_media",
+    "folderId": "angle-real-estate-visits",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 3,
+    "subject": "Re: Quick idea for {{company_name}} site-visit inquiries",
+    "body": "Hi {{founder_first_name}},\n\nI haven't heard back, so I'll close the loop on this for now.\n\nIf you ever want to make it easier for {{city}} buyers to book site visits with {{company_name}}, feel free to reply anytime.\n\nWishing you a great week,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-nurseries-orders::touch_1": {
+    "id": "egostix_media::angle-nurseries-orders::touch_1",
+    "brandId": "egostix_media",
+    "folderId": "angle-nurseries-orders",
+    "industry": "SMB/Manufacturing",
+    "capitalTier": ">=10L",
+    "touchStage": 1,
+    "subject": "Helping more plant lovers order from {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nI came across {{company_name}} while looking at nurseries around {{city}}.\n\nMany customers love browsing plants on their phone, but they often hesitate when they can't easily see what's in stock or message you to order. We set up simple, mobile-friendly plant catalogs connected straight to your WhatsApp so customers can order in 2 taps.\n\nWould you like to see a quick example?\n\nBest,\n{{sender_name}}\nEgostix Media",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-nurseries-orders::touch_2": {
+    "id": "egostix_media::angle-nurseries-orders::touch_2",
+    "brandId": "egostix_media",
+    "folderId": "angle-nurseries-orders",
+    "industry": "SMB/Manufacturing",
+    "capitalTier": ">=10L",
+    "touchStage": 2,
+    "subject": "Re: Helping more plant lovers order from {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nBumping my note below in case it got buried.\n\nIt's super lightweight—no complicated store to manage—just a clean page where {{city}} customers can pick indoor/outdoor plants and send their order straight to your WhatsApp.\n\nWorth a quick look this week?\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-nurseries-orders::touch_3": {
+    "id": "egostix_media::angle-nurseries-orders::touch_3",
+    "brandId": "egostix_media",
+    "folderId": "angle-nurseries-orders",
+    "industry": "SMB/Manufacturing",
+    "capitalTier": ">=10L",
+    "touchStage": 3,
+    "subject": "Re: Helping more plant lovers order from {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nShould I close the loop on this for {{company_name}} for now? If you ever want a simple WhatsApp plant catalog, just reply here.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-cafes-footfall::touch_1": {
+    "id": "egostix_media::angle-cafes-footfall::touch_1",
+    "brandId": "egostix_media",
+    "folderId": "angle-cafes-footfall",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 1,
+    "subject": "Quick idea to bring more weekend tables to {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nLove the vibe at {{company_name}}!\n\nA lot of people discover cafes on Instagram or Google Maps, check the menu, and then leave if they can't quickly reserve a table or ask about group bookings. We help cafes add a clean digital menu + instant WhatsApp table reservation link.\n\nWould you be open to a quick 2-minute look?\n\nCheers,\n{{sender_name}}\nEgostix Media",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-cafes-footfall::touch_2": {
+    "id": "egostix_media::angle-cafes-footfall::touch_2",
+    "brandId": "egostix_media",
+    "folderId": "angle-cafes-footfall",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 2,
+    "subject": "Re: Quick idea to bring more weekend tables to {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nJust following up—happy to mock up a sample menu + table booking link for {{company_name}} so you can see how easy it is for guests in {{city}}.\n\nLet me know if you'd like me to send it over.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-cafes-footfall::touch_3": {
+    "id": "egostix_media::angle-cafes-footfall::touch_3",
+    "brandId": "egostix_media",
+    "folderId": "angle-cafes-footfall",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 3,
+    "subject": "Re: Quick idea to bring more weekend tables to {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nI'll close the loop on this for now. Wishing {{company_name}} a packed weekend ahead—reach out anytime if you'd like help with online table bookings.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-creators-brand-deals::touch_1": {
+    "id": "egostix_media::angle-creators-brand-deals::touch_1",
+    "brandId": "egostix_media",
+    "folderId": "angle-creators-brand-deals",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 1,
+    "subject": "A cleaner way for brands to book {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nReally enjoy your content with {{company_name}}.\n\nWhen brand managers want to collaborate, digging through DMs can slow deals down. We build clean 1-page creator media kits with your best reels, audience stats, and a direct brand-inquiry button.\n\nWant me to send over a quick example?\n\nBest,\n{{sender_name}}\nEgostix Media",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-creators-brand-deals::touch_2": {
+    "id": "egostix_media::angle-creators-brand-deals::touch_2",
+    "brandId": "egostix_media",
+    "folderId": "angle-creators-brand-deals",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 2,
+    "subject": "Re: A cleaner way for brands to book {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nQuick follow-up—having a single link in your bio that looks like a pro media kit makes it much easier for brands to say yes and send budgets.\n\nHappy to share a 60-second preview if you're curious.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-creators-brand-deals::touch_3": {
+    "id": "egostix_media::angle-creators-brand-deals::touch_3",
+    "brandId": "egostix_media",
+    "folderId": "angle-creators-brand-deals",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 3,
+    "subject": "Re: A cleaner way for brands to book {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nNo worries if you're busy filming—I'll close the loop for now. Reach out anytime if you want a clean media kit page for {{company_name}}.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-salons-appointments::touch_1": {
+    "id": "egostix_media::angle-salons-appointments::touch_1",
+    "brandId": "egostix_media",
+    "folderId": "angle-salons-appointments",
+    "industry": "Healthcare/Clinics",
+    "capitalTier": ">=10L",
+    "touchStage": 1,
+    "subject": "Making appointment booking effortless for {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nI noticed {{company_name}} has a strong presence in {{city}}.\n\nA lot of salon clients prefer picking their service and time slot on their phone rather than calling the front desk. We help high-end salons set up a sleek booking page + WhatsApp reminders that cut no-shows.\n\nOpen to seeing a quick example?\n\nWarmly,\n{{sender_name}}\nEgostix Media",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-salons-appointments::touch_2": {
+    "id": "egostix_media::angle-salons-appointments::touch_2",
+    "brandId": "egostix_media",
+    "folderId": "angle-salons-appointments",
+    "industry": "Healthcare/Clinics",
+    "capitalTier": ">=10L",
+    "touchStage": 2,
+    "subject": "Re: Making appointment booking effortless for {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nJust checking in on my note below—happy to show you how a 1-tap booking flow looks for {{company_name}}.\n\nWorth a quick look?\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-salons-appointments::touch_3": {
+    "id": "egostix_media::angle-salons-appointments::touch_3",
+    "brandId": "egostix_media",
+    "folderId": "angle-salons-appointments",
+    "industry": "Healthcare/Clinics",
+    "capitalTier": ">=10L",
+    "touchStage": 3,
+    "subject": "Re: Making appointment booking effortless for {{company_name}}",
+    "body": "Hi {{founder_first_name}},\n\nI'll close the loop on this for now. Wishing {{company_name}} a busy week ahead—feel free to reply anytime.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-wedding-studios::touch_1": {
+    "id": "egostix_media::angle-wedding-studios::touch_1",
+    "brandId": "egostix_media",
+    "folderId": "angle-wedding-studios",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 1,
+    "subject": "Turning {{company_name}} gallery views into wedding bookings",
+    "body": "Hi {{founder_first_name}},\n\nYour work at {{company_name}} looks fantastic.\n\nWhen couples browse wedding studios, they want to see your best stories fast and check if their wedding date is free without waiting days for a reply. We build clean showcase pages with an instant date-check & WhatsApp inquiry flow.\n\nWould you like to see a quick sample?\n\nBest,\n{{sender_name}}\nEgostix Media",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-wedding-studios::touch_2": {
+    "id": "egostix_media::angle-wedding-studios::touch_2",
+    "brandId": "egostix_media",
+    "folderId": "angle-wedding-studios",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 2,
+    "subject": "Re: Turning {{company_name}} gallery views into wedding bookings",
+    "body": "Hi {{founder_first_name}},\n\nFollowing up briefly—a fast, mobile-friendly portfolio with an instant date-check form helps couples book consultations right when they're excited.\n\nHappy to share a quick preview tailored for {{company_name}}.\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
+  },
+  "egostix_media::angle-wedding-studios::touch_3": {
+    "id": "egostix_media::angle-wedding-studios::touch_3",
+    "brandId": "egostix_media",
+    "folderId": "angle-wedding-studios",
+    "industry": "Creator/Web",
+    "capitalTier": ">=10L",
+    "touchStage": 3,
+    "subject": "Re: Turning {{company_name}} gallery views into wedding bookings",
+    "body": "Hi {{founder_first_name}},\n\nI'll close the loop on this for now—wishing {{company_name}} a great wedding season ahead!\n\nBest,\n{{sender_name}}",
+    "updatedAt": "2026-12-07T14:12:00.000Z"
   }
 }

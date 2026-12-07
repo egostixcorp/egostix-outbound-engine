@@ -22,7 +22,7 @@ export const SENDER_PROFILES: Record<string, SenderProfile> = {
   },
   titas: {
     id: 'titas',
-    name: 'Titas',
+    name: 'Titas Ghosh',
     firstName: 'Titas',
     role: 'Co-Founder & Head of Growth',
     fromEmail: 'Titas <titas@outreach.egostix.com>',

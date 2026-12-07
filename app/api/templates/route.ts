@@ -31,13 +31,18 @@ export async function GET(request: Request) {
   const touchStageStr = searchParams.get('touchStage');
 
   const remote = await fetchTemplatesAndFoldersFromSupabase();
-  const templates = remote && Object.keys(remote.templates).length > 0 ? remote.templates : getStoredTemplates();
-  const folders = remote && remote.folders.length > 0 ? remote.folders : getStoredFolders();
+  const localTemplates = getStoredTemplates();
+  const localFolders = getStoredFolders();
 
-  if (remote && remote.folders.length > 0) {
-    writeJsonFile(FOLDERS_FILE, remote.folders);
-    writeJsonFile(TEMPLATES_FILE, remote.templates);
-  }
+  const templates = {
+    ...localTemplates,
+    ...(remote?.templates || {}),
+  };
+
+  const folderMap = new Map<string, CampaignFolder>();
+  for (const f of localFolders) folderMap.set(f.id, f);
+  for (const f of remote?.folders || []) folderMap.set(f.id, f);
+  const folders = Array.from(folderMap.values());
 
   if (brandId && folderId && touchStageStr) {
     const touchStage = parseInt(touchStageStr, 10) as 1 | 2 | 3;

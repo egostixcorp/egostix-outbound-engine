@@ -1,10 +1,50 @@
 [
   {
-    "id": "d00f7216-756b-4b8e-8ef2-ea260e953e1c",
+    "id": "angle-real-estate-visits",
     "brandId": "egostix_media",
-    "name": "test",
-    "description": "test1",
-    "industry": "Tech/AI",
-    "createdAt": "2026-12-07T12:14:09.811Z"
+    "name": "Real Estate — Site-Visit & WhatsApp",
+    "description": "Turn property ad clicks into instant site-visit bookings & WhatsApp inquiries.",
+    "industry": "Creator/Web",
+    "createdAt": "2026-12-07T14:12:00.000Z"
+  },
+  {
+    "id": "angle-nurseries-orders",
+    "brandId": "egostix_media",
+    "name": "Garden Nurseries — Easy Plant Orders",
+    "description": "Help plant lovers browse stock and order on WhatsApp in 2 taps.",
+    "industry": "SMB/Manufacturing",
+    "createdAt": "2026-12-07T14:12:00.000Z"
+  },
+  {
+    "id": "angle-cafes-footfall",
+    "brandId": "egostix_media",
+    "name": "Cafes — Table Booking & Footfall",
+    "description": "Convert Instagram views into weekend table bookings & group events.",
+    "industry": "Creator/Web",
+    "createdAt": "2026-12-07T14:12:00.000Z"
+  },
+  {
+    "id": "angle-creators-brand-deals",
+    "brandId": "egostix_media",
+    "name": "Creators — Brand-Deal & Inquiry Page",
+    "description": "Give brands a clean 1-page media kit & direct booking link.",
+    "industry": "Creator/Web",
+    "createdAt": "2026-12-07T14:12:00.000Z"
+  },
+  {
+    "id": "angle-salons-appointments",
+    "brandId": "egostix_media",
+    "name": "High-End Salons — Effortless Booking",
+    "description": "Let regulars book chairs on WhatsApp without back-and-forth calls.",
+    "industry": "Healthcare/Clinics",
+    "createdAt": "2026-12-07T14:12:00.000Z"
+  },
+  {
+    "id": "angle-wedding-studios",
+    "brandId": "egostix_media",
+    "name": "Photo & Wedding Studios — Couple Inquiries",
+    "description": "Showcase your best wedding galleries with an instant date-check form.",
+    "industry": "Creator/Web",
+    "createdAt": "2026-12-07T14:12:00.000Z"
   }
 ]

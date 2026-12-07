@@ -206,7 +206,7 @@ export default function MailboxSubRail({
                     <GripVertical className="w-3 h-3 text-slate-400 shrink-0" />
                     <span className="truncate">
                       T{tmpl.touchStage}:{' '}
-                      {tmpl.name.replace(
+                      {(tmpl.name || tmpl.subject || `Touch ${tmpl.touchStage}`).replace(
                         /^(Exelth|Media|WhatsApp|EHR|Web|Tally|AI PoC)\s*(Touch\s*\d*:|:)?\s*/i,
                         ''
                       )}
