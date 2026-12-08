@@ -38,6 +38,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     setBrandFilter,
     domainInfo,
     sentCount,
+    inboxCount,
     userEmail,
     settings,
   } = useOutbound();
@@ -68,6 +69,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         onToggleCollapse={toggleSidebarCollapse}
         leadCount={leads.length}
         sentCount={sentCount}
+        inboxCount={inboxCount}
         isMockMode={domainInfo ? domainInfo.isMock : true}
       />
 

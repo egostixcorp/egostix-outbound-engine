@@ -30,7 +30,11 @@ import SentDispatchesTable from '@/components/mailbox/SentDispatchesTable';
 import FollowUpQueueTable from '@/components/mailbox/FollowUpQueueTable';
 import MailboxAnalyticsStrip from '@/components/mailbox/MailboxAnalyticsStrip';
 
-export default function DirectMailboxView() {
+export default function DirectMailboxView({
+  initialTab = 'compose',
+}: {
+  initialTab?: 'compose' | 'inbox' | 'sent' | 'followups';
+}) {
   const {
     selectedSender,
     activeBrand,
@@ -48,7 +52,7 @@ export default function DirectMailboxView() {
 
   const isMockMode = domainInfo ? domainInfo.isMock : true;
 
-  const [activeTab, setActiveTab] = useState<'compose' | 'inbox' | 'sent' | 'followups'>('compose');
+  const [activeTab, setActiveTab] = useState<'compose' | 'inbox' | 'sent' | 'followups'>(initialTab);
   const [inboxMessages, setInboxMessages] = useState<InboundEmailMessage[]>([]);
   const [isSyncingInbox, setIsSyncingInbox] = useState(false);
   const [useSandboxFrom, setUseSandboxFrom] = useState(settings.defaultSandboxMode);
@@ -373,28 +377,30 @@ export default function DirectMailboxView() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <MailboxSubRail
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          if (tab === 'inbox') void loadInbox(true);
-          if (tab === 'sent') fetchSentHistory();
-          if (tab === 'followups') fetchFollowUps();
-        }}
-        inboxCount={inboxMessages.length}
-        sentCount={sentHistory.length}
-        scheduledFollowUpCount={scheduledFollowUpCount}
-        templateBrandTab={templateBrandTab}
-        setTemplateBrandTab={setTemplateBrandTab}
-        selectedMailboxFolder={selectedMailboxFolder}
-        setSelectedMailboxFolder={setSelectedMailboxFolder}
-        brandFolders={brandFolders}
-        curatedTemplates={curatedTemplates}
-        onApplyTemplate={applyTemplate}
-        onDragStartTemplate={handleDragStart}
-      />
+      {activeTab === 'compose' && (
+        <MailboxSubRail
+          activeTab={activeTab}
+          onSelectTab={(tab) => {
+            setActiveTab(tab);
+            if (tab === 'inbox') void loadInbox(true);
+            if (tab === 'sent') fetchSentHistory();
+            if (tab === 'followups') fetchFollowUps();
+          }}
+          inboxCount={inboxMessages.length}
+          sentCount={sentHistory.length}
+          scheduledFollowUpCount={scheduledFollowUpCount}
+          templateBrandTab={templateBrandTab}
+          setTemplateBrandTab={setTemplateBrandTab}
+          selectedMailboxFolder={selectedMailboxFolder}
+          setSelectedMailboxFolder={setSelectedMailboxFolder}
+          brandFolders={brandFolders}
+          curatedTemplates={curatedTemplates}
+          onApplyTemplate={applyTemplate}
+          onDragStartTemplate={handleDragStart}
+        />
+      )}
 
-      <div className="lg:col-span-9">
+      <div className={activeTab === 'compose' ? 'lg:col-span-9' : 'lg:col-span-12'}>
         {activeTab === 'compose' && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
             <div className={showPreview ? 'xl:col-span-7' : 'xl:col-span-12'}>

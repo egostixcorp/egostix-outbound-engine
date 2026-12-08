@@ -33,6 +33,7 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   leadCount: number;
   sentCount: number;
+  inboxCount?: number;
   isMockMode?: boolean;
 }
 
@@ -49,6 +50,7 @@ export default function Sidebar({
   onToggleCollapse,
   leadCount,
   sentCount,
+  inboxCount = 0,
   isMockMode = true,
 }: SidebarProps) {
   const pathname = usePathname() || '/';
@@ -73,6 +75,26 @@ export default function Sidebar({
         label: 'Direct Mailbox',
         icon: SendHorizontal,
         badge: 'LIVE',
+      },
+      {
+        href: '/mailbox/inbox',
+        label: 'Inbox',
+        icon: Mail,
+        badge: String(inboxCount),
+        isSubItem: true,
+      },
+      {
+        href: '/mailbox/sent',
+        label: 'Sent',
+        icon: SendHorizontal,
+        badge: String(sentCount),
+        isSubItem: true,
+      },
+      {
+        href: '/mailbox/followups',
+        label: 'Auto Follow-ups',
+        icon: AtSign,
+        isSubItem: true,
       },
       {
         href: '/pipeline',

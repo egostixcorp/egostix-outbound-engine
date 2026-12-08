@@ -35,6 +35,7 @@ interface OutboundContextValue {
 
   domainInfo: { connected: boolean; isMock: boolean } | null;
   sentCount: number;
+  inboxCount: number;
   userEmail: string | null;
   settings: AppSettings;
 
@@ -69,6 +70,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
   const [templates, setTemplates] = useState<Record<string, SequenceTemplateItem>>({});
   const [domainInfo, setDomainInfo] = useState<{ connected: boolean; isMock: boolean } | null>(null);
   const [persistentSentCount, setPersistentSentCount] = useState<number>(0);
+  const [inboxCount, setInboxCount] = useState<number>(0);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
@@ -168,9 +170,21 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshInboxCount = useCallback(async () => {
+    try {
+      const res = await fetch('/api/mail/inbox');
+      const data = await res.json();
+      if (Array.isArray(data.messages)) {
+        setInboxCount(data.messages.length);
+      }
+    } catch (err) {
+      console.error('Failed to fetch inbox count', err);
+    }
+  }, []);
+
   const refreshAll = useCallback(async () => {
-    await Promise.all([refreshAuthUser(), refreshQuotaStats(), refreshLeads(), refreshTemplates()]);
-  }, [refreshAuthUser, refreshQuotaStats, refreshLeads, refreshTemplates]);
+    await Promise.all([refreshAuthUser(), refreshQuotaStats(), refreshLeads(), refreshTemplates(), refreshInboxCount()]);
+  }, [refreshAuthUser, refreshQuotaStats, refreshLeads, refreshTemplates, refreshInboxCount]);
 
   const signOut = useCallback(async () => {
     try {
@@ -180,6 +194,13 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
     } catch {}
     setUserEmail(null);
   }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refreshInboxCount();
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [refreshInboxCount]);
 
   useEffect(() => {
     fetch('/api/system/domains')
@@ -321,6 +342,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
         refreshTemplates,
         domainInfo,
         sentCount,
+        inboxCount,
         userEmail,
         settings,
         refreshLeads,

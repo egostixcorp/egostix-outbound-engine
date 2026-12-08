@@ -162,9 +162,9 @@ export default function InboxConversationsView({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[440px] max-h-[560px]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 h-[calc(100vh-14rem)] min-h-[520px] overflow-hidden">
           {/* Left Master List */}
-          <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#e2e8f0] overflow-y-auto divide-y divide-[#f1f5f9] bg-[#fafafa]">
+          <div className="lg:col-span-4 min-h-0 h-full border-b lg:border-b-0 lg:border-r border-[#e2e8f0] overflow-y-auto divide-y divide-[#f1f5f9] bg-[#fafafa]">
             {threads.map((thread) => {
               const isSelected = activeThread?.contactEmail === thread.contactEmail;
               return (
