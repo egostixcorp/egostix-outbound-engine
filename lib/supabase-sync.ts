@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { createClient as createServerSupabase } from '@/utils/supabase/server';
@@ -8,7 +9,12 @@ import { CampaignFolder, SequenceTemplateItem, getFolderTemplateKey } from './te
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function ensureUuid(id?: string): string {
-  return id && UUID_REGEX.test(id) ? id : crypto.randomUUID();
+  if (id && UUID_REGEX.test(id)) return id;
+  if (id && id.trim()) {
+    const hash = crypto.createHash('sha256').update(id.trim()).digest('hex');
+    return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+  }
+  return crypto.randomUUID();
 }
 
 /**
@@ -82,10 +88,18 @@ export async function syncLeadsToSupabase(leads: Lead[]): Promise<void> {
   const socialRows = leads.filter((l) => !l.email?.trim()).map(toDbRow);
 
   if (emailRows.length > 0) {
-    await client.from('leads').upsert(emailRows, { onConflict: 'email' });
+    const { error } = await client.from('leads').upsert(emailRows, { onConflict: 'email' });
+    if (error) {
+      console.error('[supabase-sync] syncLeadsToSupabase (emailRows) error:', error.message);
+      throw new Error(`Supabase leads sync failed: ${error.message}`);
+    }
   }
   if (socialRows.length > 0) {
-    await client.from('leads').upsert(socialRows, { onConflict: 'id' });
+    const { error } = await client.from('leads').upsert(socialRows, { onConflict: 'id' });
+    if (error) {
+      console.error('[supabase-sync] syncLeadsToSupabase (socialRows) error:', error.message);
+      throw new Error(`Supabase leads sync failed: ${error.message}`);
+    }
   }
 }
 
@@ -195,41 +209,53 @@ export async function syncFolderToSupabase(folder: CampaignFolder): Promise<void
   const { client } = await resolveSupabaseForSync();
   if (!client) return;
 
-  await client.from('campaign_folders').upsert({
+  const { error } = await client.from('campaign_folders').upsert({
     id: ensureUuid(folder.id),
     brand_id: folder.brandId,
     name: folder.name,
     description: folder.description || '',
     industry: folder.industry || 'Tech/AI',
   });
+  if (error) {
+    console.error('[supabase-sync] syncFolderToSupabase error:', error.message);
+    throw new Error(`Supabase folder sync failed: ${error.message}`);
+  }
 }
 
 export async function deleteFolderFromSupabase(folderId: string): Promise<void> {
   const { client } = await resolveSupabaseForSync();
-  if (!client || !UUID_REGEX.test(folderId)) return;
-  await client.from('campaign_folders').delete().eq('id', folderId);
+  if (!client || !folderId) return;
+  const { error } = await client.from('campaign_folders').delete().eq('id', ensureUuid(folderId));
+  if (error) {
+    console.error('[supabase-sync] deleteFolderFromSupabase error:', error.message);
+    throw new Error(`Supabase folder delete failed: ${error.message}`);
+  }
 }
 
 export async function syncTemplateToSupabase(template: SequenceTemplateItem): Promise<void> {
   const { client } = await resolveSupabaseForSync();
-  if (!client || !template.folderId || !UUID_REGEX.test(template.folderId)) return;
+  if (!client || !template.folderId) return;
 
-  await client.from('sequence_templates').upsert(
+  const { error } = await client.from('sequence_templates').upsert(
     {
       id: ensureUuid(template.id),
       brand_id: template.brandId,
-      folder_id: template.folderId,
+      folder_id: ensureUuid(template.folderId),
       folder_name: template.folderName || null,
-      industry: template.industry,
-      capital_tier: template.capitalTier,
+      industry: template.industry || 'Tech/AI',
+      capital_tier: template.capitalTier || '>=10L',
       touch_stage: template.touchStage,
-      name: template.name,
-      subject: template.subject,
-      body: template.body,
+      name: template.name || template.subject || `Touch ${template.touchStage}`,
+      subject: template.subject || '',
+      body: template.body || '',
       is_customized: true,
     },
     { onConflict: 'brand_id,folder_id,touch_stage' }
   );
+  if (error) {
+    console.error('[supabase-sync] syncTemplateToSupabase error:', error.message);
+    throw new Error(`Supabase template sync failed: ${error.message}`);
+  }
 }
 
 export async function fetchTemplatesAndFoldersFromSupabase(): Promise<{
