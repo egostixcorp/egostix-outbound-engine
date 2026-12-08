@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   useReactTable,
   getCoreRowModel,
@@ -847,11 +848,15 @@ export default function PipelineDataTable({
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow>
-                  <TableCell colSpan={columns.length} className="h-24 text-center text-[#94a3b8]">
-                    Loading leads...
-                  </TableCell>
-                </TableRow>
+                Array.from({ length: 8 }).map((_, idx) => (
+                  <TableRow key={idx}>
+                    {columns.map((_, colIdx) => (
+                      <TableCell key={colIdx} className="py-3">
+                        <Skeleton className="h-4 w-full max-w-[140px]" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
               ) : table.getRowModel().rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={columns.length} className="h-24 text-center text-[#94a3b8]">

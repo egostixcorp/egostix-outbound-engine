@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, Table2, RotateCcw } from 'lucide-react';
 import { useOutbound } from '@/components/OutboundProvider';
+import { Skeleton } from '@/components/ui/skeleton';
 import { CrmStage, Lead } from '@/lib/types';
 import PipelineKanbanBoard, {
   CRM_STAGE_COLUMNS,
@@ -266,8 +267,25 @@ export default function KanbanPageView() {
 
       {/* Kanban Board */}
       {loadingLeads ? (
-        <div className="bg-white rounded-xl border border-[#e2e8f0] p-12 text-center text-xs text-[#94a3b8]">
-          Loading pipeline leads...
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          {Array.from({ length: 5 }).map((_, colIdx) => (
+            <div key={colIdx} className="bg-white rounded-xl border border-[#e2e8f0] p-3 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#f1f5f9]">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-5 w-8 rounded-full" />
+              </div>
+              {Array.from({ length: 3 }).map((_, cardIdx) => (
+                <div key={cardIdx} className="p-3 rounded-lg border border-[#f1f5f9] space-y-2">
+                  <Skeleton className="h-3.5 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <div className="flex items-center justify-between pt-1">
+                    <Skeleton className="h-4 w-16 rounded-full" />
+                    <Skeleton className="h-4 w-10" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       ) : (
         <PipelineKanbanBoard

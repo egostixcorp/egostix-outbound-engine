@@ -25,6 +25,7 @@ interface OutboundContextValue {
   leads: Lead[];
   setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
   loadingLeads: boolean;
+  loadingTemplates: boolean;
   brandFilter: string;
   setBrandFilter: (brand: string) => void;
 
@@ -62,6 +63,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
 
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loadingLeads, setLoadingLeads] = useState(true);
+  const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
   const [folders, setFolders] = useState<CampaignFolder[]>([]);
   const [templates, setTemplates] = useState<Record<string, SequenceTemplateItem>>({});
@@ -137,6 +139,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshTemplates = useCallback(async () => {
+    setLoadingTemplates(true);
     try {
       const res = await fetch('/api/templates');
       const data = await res.json();
@@ -150,6 +153,8 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (err) {
       console.error('Failed to fetch templates/folders', err);
+    } finally {
+      setLoadingTemplates(false);
     }
   }, []);
 
@@ -308,6 +313,7 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
         leads,
         setLeads,
         loadingLeads,
+        loadingTemplates,
         brandFilter,
         setBrandFilter,
         folders,

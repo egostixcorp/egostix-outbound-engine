@@ -79,6 +79,7 @@ export default function DirectMailboxView() {
   } | null>(null);
 
   const [sentHistory, setSentHistory] = useState<DirectEmailMessage[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const [followUpJobs, setFollowUpJobs] = useState<FollowUpJob[]>([]);
   const [followUpStorage, setFollowUpStorage] = useState<'supabase' | 'local'>('local');
   const [isProcessingFollowUps, setIsProcessingFollowUps] = useState(false);
@@ -112,12 +113,15 @@ export default function DirectMailboxView() {
   );
 
   const fetchSentHistory = useCallback(async () => {
+    setLoadingHistory(true);
     try {
       const res = await fetch('/api/mail/history');
       const data = await res.json();
       if (data.messages) setSentHistory(data.messages);
     } catch (err) {
       console.error('Failed to load sent history', err);
+    } finally {
+      setLoadingHistory(false);
     }
   }, []);
 
@@ -817,7 +821,7 @@ export default function DirectMailboxView() {
         )}
 
         {activeTab === 'sent' && (
-          <SentDispatchesTable sentHistory={sentHistory} onMarkReplied={handleMarkReplied} />
+          <SentDispatchesTable sentHistory={sentHistory} onMarkReplied={handleMarkReplied} isLoading={loadingHistory} />
         )}
 
         {activeTab === 'followups' && (

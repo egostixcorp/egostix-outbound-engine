@@ -3,6 +3,7 @@
 import React from 'react';
 import { Reply } from 'lucide-react';
 import { Lead } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cleanCompanyName } from '@/lib/templates';
 
 interface LeadsTableProps {
@@ -40,11 +41,16 @@ export default function LeadsTable({
           </thead>
           <tbody className="divide-y divide-[#e2e8f0]">
             {loading ? (
-              <tr>
-                <td colSpan={6} className="py-6 text-center text-[#94a3b8]">
-                  Loading leads...
-                </td>
-              </tr>
+              Array.from({ length: 6 }).map((_, idx) => (
+                <tr key={idx}>
+                  <td className="py-2.5 px-2.5"><Skeleton className="h-3.5 w-32" /></td>
+                  <td className="py-2.5 px-2.5"><Skeleton className="h-3.5 w-24" /></td>
+                  <td className="py-2.5 px-2.5"><Skeleton className="h-3.5 w-40" /></td>
+                  <td className="py-2.5 px-2.5"><Skeleton className="h-3.5 w-20" /></td>
+                  <td className="py-2.5 px-2.5"><Skeleton className="h-5 w-16 rounded-full" /></td>
+                  <td className="py-2.5 px-2.5 text-right"><Skeleton className="h-5 w-16 ml-auto rounded-full" /></td>
+                </tr>
+              ))
             ) : leads.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-6 text-center text-[#94a3b8]">

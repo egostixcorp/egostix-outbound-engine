@@ -1,5 +1,17 @@
 [
   {
+    "id": "d85047e6-d1dd-4ad2-bcf7-379ee86e8486",
+    "resendEmailId": "d85047e6-d1dd-4ad2-bcf7-379ee86e8486",
+    "from": "initcompany0@gmail.com",
+    "to": [
+      "arun@outreach.egostix.com"
+    ],
+    "subject": "Re: first subject",
+    "text": "Hi!????\n\nOn Tue, 8 Dec 2026 at 12:10 PM, Arun Roy from Egostix Media <\narun@outreach.egostix.com> wrote:\n\n> hi there, email body here best, Titas Ghosh\n>\n",
+    "html": "<div dir=\"auto\">Hi!????</div><div><br><div class=\"gmail_quote gmail_quote_container\"><div dir=\"ltr\" class=\"gmail_attr\">On Tue, 8 Dec 2026 at 12:10 PM, Arun Roy from Egostix Media &lt;<a href=\"mailto:arun@outreach.egostix.com\">arun@outreach.egostix.com</a>&gt; wrote:<br></div><blockquote class=\"gmail_quote\" style=\"margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex\"><div style=\"font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;white-space:pre-wrap;color:rgb(30,41,59)\">hi there,\n\nemail body here\n\nbest,\nTitas Ghosh</div></blockquote></div></div>\n",
+    "receivedAt": "2026-12-08T06:40:56.091Z"
+  },
+  {
     "id": "881250d8-605b-4d2d-ad6a-5ca11777b1f6",
     "resendEmailId": "881250d8-605b-4d2d-ad6a-5ca11777b1f6",
     "from": "egostix.engineering@gmail.com",

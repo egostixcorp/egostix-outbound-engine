@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { DirectEmailMessage } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function toPlainPreview(body?: string): string {
   if (!body) return '';
@@ -19,11 +20,13 @@ function toPlainPreview(body?: string): string {
 interface SentDispatchesTableProps {
   sentHistory: DirectEmailMessage[];
   onMarkReplied: (email: string) => void;
+  isLoading?: boolean;
 }
 
 export default function SentDispatchesTable({
   sentHistory,
   onMarkReplied,
+  isLoading = false,
 }: SentDispatchesTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'delivered' | 'sent' | 'failed' | 'simulated'>('all');
@@ -94,7 +97,40 @@ export default function SentDispatchesTable({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        <div className="max-h-[520px] overflow-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="sticky top-0 z-10 bg-[#f8fafc] text-[#475569] font-semibold border-b border-[#e2e8f0]">
+              <tr>
+                <th className="py-2.5 px-3">Recipient</th>
+                <th className="py-2.5 px-3">Subject &amp; Body</th>
+                <th className="py-2.5 px-3 hidden md:table-cell">From</th>
+                <th className="py-2.5 px-3 text-right">Status / Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f1f5f9]">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <tr key={idx}>
+                  <td className="py-3 px-3">
+                    <Skeleton className="h-3.5 w-32 mb-1.5" />
+                    <Skeleton className="h-2.5 w-20" />
+                  </td>
+                  <td className="py-3 px-3">
+                    <Skeleton className="h-3.5 w-48 mb-1.5" />
+                    <Skeleton className="h-3 w-64" />
+                  </td>
+                  <td className="py-3 px-3 hidden md:table-cell">
+                    <Skeleton className="h-3 w-28" />
+                  </td>
+                  <td className="py-3 px-3 text-right">
+                    <Skeleton className="h-6 w-20 ml-auto rounded-full" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="p-10 text-center text-slate-400 space-y-2">
           <SendHorizontal className="w-7 h-7 mx-auto text-slate-300" />
           <p className="text-xs">
