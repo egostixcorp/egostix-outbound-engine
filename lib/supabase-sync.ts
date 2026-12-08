@@ -84,11 +84,44 @@ export async function syncLeadsToSupabase(leads: Lead[]): Promise<void> {
     replied_at: l.repliedAt || null,
   });
 
-  const emailRows = leads.filter((l) => Boolean(l.email?.trim())).map(toDbRow);
-  const socialRows = leads.filter((l) => !l.email?.trim()).map(toDbRow);
+  const emailMap = new Map<string, ReturnType<typeof toDbRow>>();
+  for (const l of leads) {
+    if (l.email?.trim()) {
+      const row = toDbRow(l);
+      emailMap.set(row.email as string, row);
+    }
+  }
+  const emailRows = Array.from(emailMap.values());
+
+  const socialMap = new Map<string, ReturnType<typeof toDbRow>>();
+  for (const l of leads) {
+    if (!l.email?.trim()) {
+      const row = toDbRow(l);
+      socialMap.set(row.id, row);
+    }
+  }
+  const socialRows = Array.from(socialMap.values());
 
   if (emailRows.length > 0) {
-    const { error } = await client.from('leads').upsert(emailRows, { onConflict: 'email' });
+    const emails = emailRows.map((r) => r.email as string);
+    const { data: existing } = await client
+      .from('leads')
+      .select('id, email')
+      .in('email', emails);
+
+    if (existing && existing.length > 0) {
+      const existingIdByEmail = new Map<string, string>(
+        existing.map((e: { id: string; email: string }) => [e.email.toLowerCase(), e.id])
+      );
+      for (const row of emailRows) {
+        const existingId = existingIdByEmail.get(row.email as string);
+        if (existingId) {
+          row.id = existingId;
+        }
+      }
+    }
+
+    const { error } = await client.from('leads').upsert(emailRows, { onConflict: 'id' });
     if (error) {
       console.error('[supabase-sync] syncLeadsToSupabase (emailRows) error:', error.message);
       throw new Error(`Supabase leads sync failed: ${error.message}`);
