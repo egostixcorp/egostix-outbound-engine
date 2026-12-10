@@ -18,11 +18,19 @@ export default function AgentStatusBadge() {
     recentTraces: [],
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isLocalhost, setIsLocalhost] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = window.location.hostname;
+    setIsLocalhost(host === 'localhost' || host === '127.0.0.1');
+  }, []);
 
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await fetch('/api/system/agent-status', { cache: 'no-store' });
+      const webdriverParam =
+        typeof navigator !== 'undefined' && navigator.webdriver ? '?webdriver=1' : '';
+      const res = await fetch(`/api/system/agent-status${webdriverParam}`, { cache: 'no-store' });
       const data = await res.json();
       if (data?.id) {
         setStatus(data);
@@ -50,6 +58,10 @@ export default function AgentStatusBadge() {
     document.addEventListener('mousedown', onClickOutside);
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
+
+  if (!isLocalhost && !status.isActive) {
+    return null;
+  }
 
   const tooltipText = status.isActive
     ? `Active Agent: ${status.label} (${status.lastEndpoint})`
