@@ -21,7 +21,54 @@ export interface LeadActivity {
   timestamp: string;
 }
 
-export type ActiveView = 'pipeline' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
+export type ActiveView = 'pipeline' | 'campaigns' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
+
+export type CampaignStatus = 'draft' | 'active' | 'paused' | 'completed';
+
+export interface CampaignLeadFilter {
+  industry?: IndustryCategory | 'all';
+  clientCategory?: string;
+  capitalTier?: CapitalTier | 'all';
+  leadIds?: string[];
+}
+
+export interface CampaignMetrics {
+  totalLeads: number;
+  emailReadyLeads?: number;
+  sentCount: number;
+  repliedCount: number;
+  followUpPendingCount: number;
+}
+
+export interface Campaign {
+  id: string;
+  brandId: BrandId;
+  name: string;
+  description?: string;
+  status: CampaignStatus;
+  folderId: string;
+  folderName?: string;
+  senderId: 'arun' | 'titas';
+  customPrefix?: string;
+  leadFilter: CampaignLeadFilter;
+  autoFollowUp: boolean;
+  followUpDelays: [number, number];
+  stats: CampaignMetrics;
+  launchedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CampaignEnrollment {
+  id: string;
+  campaignId: string;
+  leadId: string;
+  currentTouch: 1 | 2 | 3;
+  status: 'queued' | 'sent' | 'replied' | 'opted_out';
+  lastSentAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface AppSettings {
   storageMode: 'auto' | 'local_only';
@@ -133,7 +180,7 @@ export interface ResendBatchItem {
   headers?: Record<string, string>;
 }
 
-export interface CampaignStats {
+export interface EmailCampaignStats {
   totalLeads: number;
   pendingCount: number;
   sentCount: number;

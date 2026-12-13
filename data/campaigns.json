@@ -1,0 +1,29 @@
+[
+  {
+    "id": "a20532b5-8ffd-4e6b-b623-c8e6d020762e",
+    "brandId": "egostix_media",
+    "name": "Test",
+    "description": "",
+    "status": "draft",
+    "folderId": "angle-nurseries-orders",
+    "folderName": "Garden Nurseries — Easy Plant Orders",
+    "senderId": "titas",
+    "leadFilter": {
+      "clientCategory": "Nurseries"
+    },
+    "autoFollowUp": false,
+    "followUpDelays": [
+      3,
+      7
+    ],
+    "stats": {
+      "totalLeads": 10,
+      "emailReadyLeads": 3,
+      "sentCount": 0,
+      "repliedCount": 0,
+      "followUpPendingCount": 0
+    },
+    "createdAt": "2026-12-13T14:44:38.578Z",
+    "updatedAt": "2026-12-13T14:44:38.578Z"
+  }
+]

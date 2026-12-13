@@ -16,6 +16,7 @@ import {
   Settings,
   Compass,
   LayoutGrid,
+  Megaphone,
 } from 'lucide-react';
 import { BrandId } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
@@ -111,6 +112,11 @@ export default function Sidebar({
         label: 'Kanban Board',
         icon: LayoutGrid,
         isSubItem: true,
+      },
+      {
+        href: '/campaigns',
+        label: 'Campaigns',
+        icon: Megaphone,
       },
       {
         href: '/templates',

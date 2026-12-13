@@ -12,7 +12,8 @@ This repository is an **AI-native, dual-brand outbound email command center** fo
   - `data/leads.json` — Normalized pipeline leads
   - `data/sent-history.json` — Direct & batch sent dispatches
   - `data/followups.json` — Scheduled Touch 2 (`+3d`) & Touch 3 (`+7d`) follow-ups
-- **Shared Supabase Sync**: When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) are configured in `.env.local` and `supabase/schema.sql` is applied, all writes dual-sync to Supabase Postgres. Co-founders/team members sign in at `/login` using the shared team Supabase account to see live updates across devices.
+  - `data/campaigns.json` — Email campaigns, category filters & dispatch stats
+- **Shared Supabase Sync**: When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) are configured in `.env.local` and `supabase/schema.sql` (plus `supabase/migrations/*.sql`) is applied, all writes dual-sync to Supabase Postgres. Co-founders/team members sign in at `/login` using the shared team Supabase account to see live updates across devices.
 
 ### Base URL & Authentication
 - **Local URL**: `http://localhost:3000`
@@ -106,8 +107,16 @@ This repository is an **AI-native, dual-brand outbound email command center** fo
 
 ---
 
+### G. Email Campaigns (`/api/agent/campaigns`)
+- **`GET /api/agent/campaigns?id=<id>&brand_id=egostix_media|exelth&status=draft|active|paused|completed`** — Lists campaigns or fetches a single campaign.
+- **`POST /api/agent/campaigns`** — Create a campaign (`name`, `brand_id`, `folder_id`, `sender_id`, `lead_filter: { clientCategory }`, `total_leads`, `email_ready_leads`, `launch_now`), transition status (`{ "action": "launch" | "pause" | "resume" | "complete", "campaign_id": "..." }`), or record batch dispatch (`{ "action": "record_dispatch", "campaign_id": "...", "dispatched_lead_ids": [...], "touch_stage": 1 }`).
+- **`DELETE /api/agent/campaigns?id=<id>`** — Deletes a campaign.
+
+---
+
 ## 3. End-to-End Chat Workflow for Co-Founders
 1. **Create Angle**: `POST /api/agent/templates` with folder name + 3 touches.
 2. **Normalize & Load Leads**: `POST /api/agent/leads` with raw CSV or JSON rows.
-3. **Send**: Use `POST /api/agent/mailbox` (1:1) or `POST /api/agent/dispatch` (batch) with `auto_follow_up: true`.
-4. **Follow-Up / Reply**: Run `POST /api/agent/followups` (`process_due`), or `mark_replied` to stop follow-ups immediately.
+3. **Create Campaign**: `POST /api/agent/campaigns` (or `/campaigns` UI) linking a Client Category + Template Folder.
+4. **Send**: Use `POST /api/agent/mailbox` (1:1) or `POST /api/agent/dispatch` (batch) with `auto_follow_up: true`, then `record_dispatch` to update campaign stats & `campaign_enrollments`.
+5. **Follow-Up / Reply**: Run `POST /api/agent/followups` (`process_due`), or `mark_replied` to stop follow-ups immediately.
