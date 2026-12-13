@@ -153,7 +153,7 @@ export default function SentDispatchesTable({
             <tbody className="divide-y divide-[#f1f5f9]">
               {filtered.map((item) => (
                 <tr key={item.id} className="hover:bg-slate-50/80 transition-colors align-top">
-                  <td className="py-2.5 px-3 max-w-[180px]">
+                  <td className="py-2.5 px-3 max-w-[140px] sm:max-w-[180px]">
                     <div className="font-mono font-semibold text-[#0f172a] truncate">
                       {item.to.join(', ')}
                     </div>
@@ -167,7 +167,7 @@ export default function SentDispatchesTable({
                     </div>
                   </td>
 
-                  <td className="py-2.5 px-3 max-w-[340px]">
+                  <td className="py-2.5 px-3 max-w-[160px] sm:max-w-[260px] md:max-w-[340px]">
                     <div className="font-semibold text-[#0f172a] truncate">{item.subject}</div>
                     {item.body ? (
                       <div className="mt-0.5">

@@ -66,6 +66,8 @@ export default function SequenceTemplatesView({
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showVariables, setShowVariables] = useState(false);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
   const [previewMode, setPreviewMode] = useState<'text' | 'html'>(settings.defaultTemplatePreview);
 
   useEffect(() => {
@@ -85,16 +87,20 @@ export default function SequenceTemplatesView({
     );
   };
 
-  // Keep selectedFolderId valid when brand or folders change
+  // Keep selectedFolderId and openedFolderId valid and auto-open the first folder by default
   useEffect(() => {
     if (foldersForBrand.length > 0) {
       if (!foldersForBrand.some((f) => f.id === selectedFolderId)) {
         setSelectedFolderId(foldersForBrand[0].id);
+        setOpenedFolderId(foldersForBrand[0].id);
+      } else if (!openedFolderId || !foldersForBrand.some((f) => f.id === openedFolderId)) {
+        setOpenedFolderId(selectedFolderId || foldersForBrand[0].id);
       }
     } else {
       setSelectedFolderId('');
+      setOpenedFolderId(null);
     }
-  }, [selectedBrand, foldersForBrand, selectedFolderId]);
+  }, [selectedBrand, foldersForBrand, selectedFolderId, openedFolderId]);
 
   const handleSelectBrand = (brandId: BrandId) => {
     setSelectedBrand(brandId);
@@ -275,25 +281,22 @@ export default function SequenceTemplatesView({
 
   return (
     <div className="space-y-4">
-      {/* Top Folder Bar: Brand Tabs + New Angle Button + Interactive Folder Grid */}
-      <div className="bg-white p-3.5 rounded-xl border border-[#e2e8f0] shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold text-[#0f172a] uppercase tracking-wider flex items-center gap-1.5">
-              <Folder className="w-3.5 h-3.5 text-[#2563eb]" />
-              Campaign Angles ({foldersForBrand.length})
-            </span>
-            <span className="text-[10px] font-mono text-[#64748b] bg-[#f1f5f9] px-2 py-0.5 rounded">
-              Synced with Direct Mailbox
+      {/* Dual-Section Structured Card: Campaign Angles */}
+      <div className="rounded-xl border border-[#e2e8f0] bg-white shadow-xs overflow-hidden">
+        <div className="bg-[#f8fafc] border-b border-[#e2e8f0] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm font-bold text-[#0f172a] flex items-center gap-1.5">
+              <Folder className="w-4 h-4 text-[#2563eb] shrink-0" />
+              <span>Campaign Angles ({foldersForBrand.length})</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="flex items-center bg-[#f1f5f9] p-0.5 rounded-lg border border-[#e2e8f0] text-xs">
               <button
                 type="button"
                 onClick={() => handleSelectBrand('exelth')}
-                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all ${
+                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   selectedBrand === 'exelth'
                     ? 'bg-teal-700 text-white shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
@@ -305,7 +308,7 @@ export default function SequenceTemplatesView({
               <button
                 type="button"
                 onClick={() => handleSelectBrand('egostix_media')}
-                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all ${
+                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   selectedBrand === 'egostix_media'
                     ? 'bg-[#0f172a] text-white shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
@@ -319,13 +322,15 @@ export default function SequenceTemplatesView({
             <button
               type="button"
               onClick={() => setShowNewFolderForm(!showNewFolderForm)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f172a] hover:bg-[#1e293b] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               <FolderPlus className="w-3.5 h-3.5" />
               <span>New Angle</span>
             </button>
           </div>
         </div>
+
+        <div className="p-3 sm:p-3.5 space-y-3">
 
         {/* Inline New Campaign Angle Creator */}
         {showNewFolderForm && (
@@ -400,7 +405,7 @@ export default function SequenceTemplatesView({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="flex flex-row overflow-x-auto snap-x snap-mandatory gap-3 pb-2">
             {foldersForBrand.map((f) => {
               const isSelected = selectedFolderId === f.id;
               const t1Ready = Boolean(findFolderTemplate(f.id, 1)?.body);
@@ -411,13 +416,16 @@ export default function SequenceTemplatesView({
               return (
                 <div
                   key={f.id}
-                  onClick={() => setSelectedFolderId(f.id)}
+                  onClick={() => {
+                    setSelectedFolderId(f.id);
+                    setOpenedFolderId(f.id);
+                  }}
                   onDoubleClick={() => {
                     setSelectedFolderId(f.id);
                     setOpenedFolderId(f.id);
                   }}
                   title="Double-click to open folder & view email templates"
-                  className={`group text-left p-3 rounded-xl border cursor-pointer transition-all space-y-2 relative ${
+                  className={`min-w-[220px] sm:min-w-[240px] shrink-0 snap-start group text-left p-3 rounded-xl border cursor-pointer transition-all space-y-2 relative ${
                     isSelected
                       ? selectedBrand === 'exelth'
                         ? 'border-teal-500 bg-teal-50/50 ring-1 ring-teal-500 shadow-xs'
@@ -512,195 +520,206 @@ export default function SequenceTemplatesView({
             })}
           </div>
         )}
+        </div>
       </div>
 
-      {/* Opened Folder: Saved Template File Cards + Editor */}
+      {/* Focus Mode: 3-Touch Segmented Bar + Editor + Peek Preview Sheet */}
       {openedFolderId && activeFolder && (
-        <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-[#e2e8f0] p-3.5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setOpenedFolderId(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#e2e8f0] bg-[#f8fafc] hover:bg-slate-100 text-xs font-semibold text-[#334155] cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>All Folders</span>
-                </button>
-                <span className="text-xs text-[#94a3b8]">/</span>
-                <span className="text-xs font-bold text-[#0f172a]">{activeFolder.name}</span>
+        <div className="space-y-4 pb-28 lg:pb-0">
+          {/* 3-Touch Segmented Pill Bar */}
+          <div className="bg-white rounded-xl border border-[#e2e8f0] p-2.5 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-[#0f172a] truncate">{activeFolder.name}</div>
+                <div className="text-[10px] text-[#64748b]">
+                  {brandConfig.name} • Synced
+                </div>
               </div>
-
-              <div className="flex items-center gap-1.5">
-                {([1, 2, 3] as const).map((t) => {
-                  const found = findFolderTemplate(activeFolder.id, t);
-                  const exists = Boolean(found?.body || found?.subject);
-                  if (exists) return null;
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setActiveTouch(t)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0f172a] hover:bg-[#1e293b] text-white text-[11px] font-semibold cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>New Touch {t}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <span className="text-[10px] font-mono text-[#64748b] shrink-0">
+                Touch {activeTouch} of 3
+              </span>
             </div>
 
-            {/* Template File Cards (only saved templates or currently active touch) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 bg-[#f1f5f9] p-1 rounded-full border border-[#e2e8f0] text-[11px]">
               {([1, 2, 3] as const).map((t) => {
                 const item = findFolderTemplate(activeFolder.id, t);
                 const hasContent = Boolean(item?.subject || item?.body);
-                if (!hasContent && activeTouch !== t) return null;
-
-                const isSelectedCard = activeTouch === t;
+                const isSelected = activeTouch === t;
                 return (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setActiveTouch(t)}
-                    className={`text-left p-3 rounded-xl border transition-all space-y-1.5 cursor-pointer ${
-                      isSelectedCard
-                        ? 'border-[#2563eb] bg-blue-50/40 ring-1 ring-[#2563eb]'
-                        : 'border-[#e2e8f0] bg-[#f8fafc] hover:bg-white'
+                    className={`py-1.5 px-2 rounded-full font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#0f172a] text-white shadow-xs'
+                        : 'text-[#475569] hover:text-[#0f172a]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-[#2563eb]">
-                        <FileText className="w-3 h-3" />
-                        <span>Touch {t}</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-[#64748b]">
-                        {hasContent ? 'Saved' : 'Drafting'}
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold text-[#0f172a] truncate">
-                      {item?.subject || '(Untitled Subject)'}
-                    </div>
-                    <p className="text-[11px] text-[#64748b] line-clamp-2 leading-relaxed">
-                      {item?.body || 'Write your email copy in the editor below...'}
-                    </p>
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        isSelected
+                          ? 'bg-white'
+                          : hasContent
+                          ? 'bg-emerald-500'
+                          : 'bg-slate-300'
+                      }`}
+                    />
+                    <span>{isSelected ? `T${t} • Active` : `T${t}`}</span>
                   </button>
                 );
               })}
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Editor & Live Preview (visible when a folder is opened) */}
-      {openedFolderId && activeFolder && (
-        <>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* Left Editor */}
-            <div className="lg:col-span-6 bg-white rounded-xl border border-[#e2e8f0] p-4 shadow-xs space-y-3 text-xs">
-              <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
-                <span className="font-bold text-[#0f172a]">
-                  {activeFolder.name} • Touch {activeTouch}
-                </span>
-                <span className="text-[10px] font-mono text-[#64748b]">
-                  {currentTemplate?.body ? 'Saved' : 'Empty Draft'}
-                </span>
-              </div>
-
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* Focus Editor Canvas */}
+            <div className="lg:col-span-6 bg-white rounded-xl border border-[#e2e8f0] p-3.5 sm:p-4 shadow-xs space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold text-[#334155] block">Subject Line</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748b] block">
+                  Subject
+                </label>
                 <input
                   type="text"
                   value={subjectInput}
                   onChange={(e) => setSubjectInput(e.target.value)}
                   placeholder="e.g. Quick question on {{company_name}}"
-                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#cbd5e1] focus:border-[#2563eb] focus:outline-none font-medium text-[#0f172a]"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#2563eb] focus:outline-none font-medium text-[#0f172a]"
                 />
               </div>
 
               <div className="space-y-1">
-                <span className="text-[10px] text-[#64748b] font-medium block">
-                  Insert Variable:
-                </span>
-                <div className="flex flex-wrap gap-1">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748b] block">
+                  Message
+                </label>
+                <textarea
+                  ref={textareaRef}
+                  rows={9}
+                  value={bodyInput}
+                  onChange={(e) => setBodyInput(e.target.value)}
+                  placeholder="Write your Touch email copy here..."
+                  className="w-full p-3 text-xs rounded-lg border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#2563eb] focus:outline-none font-sans leading-relaxed text-[#0f172a]"
+                />
+              </div>
+
+              {showVariables && (
+                <div className="p-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] flex flex-wrap gap-1.5">
                   {TEMPLATE_VARIABLES.map((v) => (
                     <button
                       key={v.key}
                       type="button"
                       onClick={() => insertVariable(v.key)}
-                      className="px-1.5 py-0.5 rounded bg-[#f1f5f9] hover:bg-blue-50 text-[#334155] hover:text-[#2563eb] border border-[#e2e8f0] font-mono text-[10px]"
+                      className="px-2 py-0.5 rounded-md bg-white hover:bg-blue-50 text-[#2563eb] border border-blue-200 font-mono text-[10px] cursor-pointer"
                     >
                       {v.key}
                     </button>
                   ))}
                 </div>
-              </div>
+              )}
 
-              <div className="space-y-1">
-                <label className="font-semibold text-[#334155] block">Email Body</label>
-                <textarea
-                  ref={textareaRef}
-                  rows={10}
-                  value={bodyInput}
-                  onChange={(e) => setBodyInput(e.target.value)}
-                  placeholder="Write your Touch email copy here..."
-                  className="w-full p-2.5 text-xs rounded-lg border border-[#cbd5e1] focus:border-[#2563eb] focus:outline-none font-sans leading-relaxed text-[#0f172a]"
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-[#e2e8f0]">
-                <button
-                  type="button"
-                  onClick={handleClearTouch}
-                  className="inline-flex items-center gap-1 text-xs text-[#64748b] hover:text-rose-600 font-medium"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Clear Touch</span>
-                </button>
-
+              <div className="flex items-center justify-between pt-1">
                 <div className="flex items-center gap-2">
-                  {saveSuccess && (
-                    <span className="text-emerald-600 font-semibold text-[11px]">
-                      Synced to Direct Mailbox!
-                    </span>
-                  )}
                   <button
                     type="button"
-                    onClick={handleSave}
-                    disabled={isSaving}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0f172a] hover:bg-[#1e293b] text-white text-xs font-semibold"
+                    onClick={() => setShowVariables((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                      showVariables
+                        ? 'bg-blue-50 border-blue-200 text-[#2563eb]'
+                        : 'bg-[#f8fafc] border-[#e2e8f0] text-[#334155] hover:bg-slate-100'
+                    }`}
                   >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{isSaving ? 'Saving...' : 'Save & Sync'}</span>
+                    <span className="font-mono text-[10px]">{'{x}'}</span>
+                    <span>Variables</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearTouch}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[#64748b] hover:text-rose-600 font-medium cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Clear</span>
                   </button>
                 </div>
+
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    saveSuccess || currentTemplate?.body
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {saveSuccess || currentTemplate?.body ? (
+                    <>
+                      <Check className="w-3 h-3" />
+                      <span>{saveSuccess ? 'Synced' : 'Saved'}</span>
+                    </>
+                  ) : (
+                    <span>Draft</span>
+                  )}
+                </span>
               </div>
             </div>
 
-            {/* Right Preview */}
-            <div className="lg:col-span-6 bg-white rounded-xl border border-[#e2e8f0] p-4 shadow-xs space-y-3 text-xs flex flex-col">
-              <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
-                <span className="font-bold text-[#0f172a] flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#2563eb]" /> Live Preview
-                </span>
+            {/* Mobile Backdrop when Peek Preview Sheet is expanded */}
+            {previewExpanded && (
+              <div
+                className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+                onClick={() => setPreviewExpanded(false)}
+                aria-hidden="true"
+              />
+            )}
+
+            {/* Functional Peek Preview Sheet (Fixed bottom overlay on mobile, right column on lg+) */}
+            <div
+              className={`lg:col-span-6 fixed bottom-0 inset-x-0 md:left-60 lg:static bg-white rounded-t-2xl lg:rounded-xl border-t lg:border border-[#e2e8f0] p-3.5 sm:p-4 space-y-3 text-xs flex flex-col transition-all ${
+                previewExpanded
+                  ? 'z-50 max-h-[82vh] shadow-2xl lg:max-h-none lg:shadow-xs lg:z-auto'
+                  : 'z-30 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] lg:shadow-xs lg:z-auto'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setPreviewExpanded((prev) => !prev)}
+                aria-label={previewExpanded ? 'Collapse live preview' : 'Expand live preview'}
+                className="w-full flex flex-col items-center gap-1.5 lg:hidden cursor-pointer pb-0.5"
+              >
+                <span className="w-9 h-1 rounded-full bg-slate-300" />
+              </button>
+
+              <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewExpanded((prev) => !prev)}
+                  className="font-bold text-[#0f172a] flex items-center gap-1.5 lg:pointer-events-none cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 text-[#2563eb]" />
+                  <span>Live Preview</span>
+                  <span className="lg:hidden text-[10px] font-medium text-[#64748b]">
+                    ({previewExpanded ? 'Tap to close' : 'Tap to peek'})
+                  </span>
+                </button>
                 <div className="flex items-center gap-2">
                   <div className="flex items-center bg-[#f1f5f9] p-0.5 rounded border border-[#e2e8f0] text-[10px]">
                     <button
                       type="button"
-                      onClick={() => setPreviewMode('text')}
-                      className={`px-2 py-0.5 rounded ${
-                        previewMode === 'text' ? 'bg-white text-[#0f172a] font-semibold' : 'text-[#64748b]'
+                      onClick={() => {
+                        setPreviewMode('text');
+                        setPreviewExpanded(true);
+                      }}
+                      className={`px-2 py-0.5 rounded cursor-pointer ${
+                        previewMode === 'text' ? 'bg-white text-[#0f172a] font-semibold shadow-2xs' : 'text-[#64748b]'
                       }`}
                     >
                       Plain
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPreviewMode('html')}
-                      className={`px-2 py-0.5 rounded flex items-center gap-1 ${
-                        previewMode === 'html' ? 'bg-white text-[#0f172a] font-semibold' : 'text-[#64748b]'
+                      onClick={() => {
+                        setPreviewMode('html');
+                        setPreviewExpanded(true);
+                      }}
+                      className={`px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer ${
+                        previewMode === 'html' ? 'bg-white text-[#0f172a] font-semibold shadow-2xs' : 'text-[#64748b]'
                       }`}
                     >
                       <Code2 className="w-3 h-3" /> HTML
@@ -709,7 +728,7 @@ export default function SequenceTemplatesView({
                   <button
                     type="button"
                     onClick={copyRendered}
-                    className="text-[#64748b] hover:text-[#0f172a] p-1 rounded hover:bg-[#f1f5f9]"
+                    className="text-[#64748b] hover:text-[#0f172a] p-1 rounded hover:bg-[#f1f5f9] cursor-pointer"
                     title="Copy rendered email"
                   >
                     {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -717,31 +736,43 @@ export default function SequenceTemplatesView({
                 </div>
               </div>
 
-              <div className="text-xs font-semibold text-[#0f172a] border-b border-slate-100 pb-2">
-                Subject: {renderedPreviewSubject || <span className="text-slate-400 italic">(No subject)</span>}
+              <div className={`${previewExpanded ? 'flex' : 'hidden lg:flex'} flex-col space-y-2.5 min-h-0 flex-1`}>
+                <div className="text-[11px] text-[#64748b] truncate shrink-0">
+                  To: <span className="font-medium text-[#334155]">{mockLead.founderName} • {mockLead.companyName}</span>
+                </div>
+
+                <div className="flex-1 min-h-[180px] max-h-[45vh] lg:max-h-[340px] bg-[#f8fafc] p-3 rounded-lg border border-[#e2e8f0] overflow-y-auto">
+                  {previewMode === 'text' ? (
+                    <div className="whitespace-pre-wrap text-xs text-[#334155] leading-relaxed">
+                      {renderedPreviewBody || (
+                        <span className="text-slate-400 italic">
+                          Start typing to preview your rendered copy...
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      className="bg-white p-3 rounded border border-[#e2e8f0]"
+                      dangerouslySetInnerHTML={{
+                        __html: formatHtmlEmail(renderedPreviewBody, mockLead, selectedSender.id),
+                      }}
+                    />
+                  )}
+                </div>
               </div>
 
-              <div className="flex-1 min-h-[240px] bg-[#f8fafc] p-3 rounded border border-[#e2e8f0] overflow-y-auto">
-                {previewMode === 'text' ? (
-                  <div className="whitespace-pre-wrap text-xs text-[#334155] leading-relaxed">
-                    {renderedPreviewBody || (
-                      <span className="text-slate-400 italic">
-                        Start typing on the left to preview your rendered copy...
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <div
-                    className="bg-white p-3 rounded border border-[#e2e8f0]"
-                    dangerouslySetInnerHTML={{
-                      __html: formatHtmlEmail(renderedPreviewBody, mockLead, selectedSender.id),
-                    }}
-                  />
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving}
+                className="w-full shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0f172a] hover:bg-[#1e293b] text-white text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSaving ? 'Saving...' : `Save & Sync Touch ${activeTouch}`}</span>
+              </button>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

@@ -27,6 +27,8 @@ import {
   Copy,
   MapPin,
   RotateCcw,
+  Zap,
+  Folder,
 } from 'lucide-react';
 import { Lead } from '@/lib/types';
 import { cleanCompanyName } from '@/lib/templates';
@@ -631,50 +633,46 @@ export default function PipelineDataTable({
 
   return (
     <div className="space-y-3">
-      {/* Top Workbench Toolbar */}
-      <div className="bg-white p-3 rounded-xl border border-[#e2e8f0] shadow-xs space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Sheet Tabs (multi-sheet Excel support) */}
-          <div className="flex flex-wrap items-center gap-2">
-            <TabsList>
-              <TabsTrigger active={activeSheet === 'ALL'} onClick={() => setActiveSheet('ALL')}>
-                All Leads ({leads.length})
-              </TabsTrigger>
+      {/* Dual-Section Structured Card (Enterprise Dashboard) */}
+      <div className="rounded-xl border border-[#e2e8f0] bg-white shadow-xs overflow-visible">
+        {/* Top Header: Views & Import Actions */}
+        <div className="bg-[#f8fafc] border-b border-[#e2e8f0] rounded-t-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <select
+              value={activeSheet}
+              onChange={(e) => setActiveSheet(e.target.value)}
+              aria-label="Select lead category"
+              className="bg-transparent text-sm font-bold text-[#0f172a] focus:outline-none cursor-pointer pr-1 truncate"
+            >
+              <option value="ALL">All Leads ({leads.length})</option>
               {sheetTabs.map((sheet) => (
-                <TabsTrigger
-                  key={sheet}
-                  active={activeSheet === sheet}
-                  onClick={() => setActiveSheet(sheet)}
-                >
+                <option key={sheet} value={sheet}>
                   {sheet} ({leads.filter((l) => l.sheetName === sheet).length})
-                </TabsTrigger>
+                </option>
               ))}
-            </TabsList>
+            </select>
 
-            <TabsList>
-              <TabsTrigger active={viewMode === 'excel'} onClick={() => setViewMode('excel')}>
-                <Table2 className="w-3 h-3" />
-                <span>Excel View</span>
-              </TabsTrigger>
-              <TabsTrigger active={viewMode === 'pipeline'} onClick={() => setViewMode('pipeline')}>
-                <LayoutList className="w-3 h-3" />
-                <span>Pipeline View</span>
-              </TabsTrigger>
-              <TabsTrigger active={viewMode === 'kanban'} onClick={() => setViewMode('kanban')}>
-                <LayoutGrid className="w-3 h-3" />
-                <span>Kanban Board</span>
-              </TabsTrigger>
-            </TabsList>
+            <select
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value as 'excel' | 'pipeline' | 'kanban')}
+              aria-label="Select view mode"
+              className="bg-transparent text-[11px] font-medium text-[#64748b] focus:outline-none cursor-pointer pr-1 -mt-0.5 w-fit"
+            >
+              <option value="excel">Excel View</option>
+              <option value="pipeline">Pipeline View</option>
+              <option value="kanban">Kanban Board</option>
+            </select>
           </div>
 
-          {/* Right Actions: Import Excel/CSV + Column Visibility + Clear */}
-          <div className="flex items-center gap-2">
+          {/* Right Actions: Columns + Import Excel/CSV + Clear */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {viewMode === 'excel' && (
               <div className="relative">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowColumnMenu((prev) => !prev)}
+                  className="bg-white h-8 px-2.5 text-xs"
                 >
                   <Columns3 className="w-3.5 h-3.5" />
                   <span>Columns</span>
@@ -703,117 +701,149 @@ export default function PipelineDataTable({
               </div>
             )}
 
-            <Button size="sm" onClick={onTriggerUpload}>
+            <Button size="sm" onClick={onTriggerUpload} className="h-8 px-2.5 sm:px-3 text-xs bg-[#0f172a] hover:bg-[#1e293b] text-white">
               <Upload className="w-3.5 h-3.5" />
-              <span>Import Excel / CSV</span>
+              <span className="hidden sm:inline">Import Excel / CSV</span>
+              <span className="sm:hidden">Import</span>
             </Button>
 
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
               onClick={onClearLeads}
               title="Clear all leads"
               aria-label="Clear all leads"
-              className="h-7 w-7 hover:text-rose-600 hover:bg-rose-50"
+              className="h-8 w-8 bg-white hover:text-rose-600 hover:bg-rose-50"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </Button>
           </div>
         </div>
 
-        {/* Search, Location Filter, Signal/Gap Filter, Batch Filter & Channel Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#f1f5f9]">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
+        {/* Body: Search, 3-Way Filters & Segmented Channel Bar */}
+        <div className="p-3 sm:p-3.5 space-y-2.5">
+          {/* Search Bar */}
+          <div className="relative w-full">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
             <Input
               value={globalFilter}
               onChange={(e) => setGlobalFilter(e.target.value)}
               placeholder="Search business, owner, locality, social, or signal..."
-              className="pl-8 h-8"
+              className="pl-8 h-9 text-xs bg-white border-[#e2e8f0]"
             />
           </div>
 
-          <select
-            value={localityFilter}
-            onChange={(e) => setLocalityFilter(e.target.value)}
-            aria-label="Filter by location"
-            className="h-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
-          >
-            <option value="ALL">All Locations ({leads.length})</option>
-            {localityOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.value} ({opt.count})
-              </option>
-            ))}
-          </select>
+          {/* 3-Way Filter Row */}
+          <div className="flex flex-row flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[135px]">
+              <MapPin className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#64748b] pointer-events-none" />
+              <select
+                value={localityFilter}
+                onChange={(e) => setLocalityFilter(e.target.value)}
+                aria-label="Filter by location"
+                className="w-full h-8 rounded-lg border border-[#e2e8f0] bg-white pl-7 pr-2 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+              >
+                <option value="ALL">All Locations ({leads.length})</option>
+                {localityOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value} ({opt.count})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <select
-            value={signalFilter}
-            onChange={(e) => setSignalFilter(e.target.value)}
-            aria-label="Filter by Egostix signal or gap"
-            className="h-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
-          >
-            <option value="ALL">All Signals / Gaps ({signalOptions.length})</option>
-            {signalOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.value} ({opt.count})
-              </option>
-            ))}
-          </select>
+            <div className="relative flex-1 min-w-[135px]">
+              <Zap className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#64748b] pointer-events-none" />
+              <select
+                value={signalFilter}
+                onChange={(e) => setSignalFilter(e.target.value)}
+                aria-label="Filter by Egostix signal or gap"
+                className="w-full h-8 rounded-lg border border-[#e2e8f0] bg-white pl-7 pr-2 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+              >
+                <option value="ALL">All Signals / Gaps ({signalOptions.length})</option>
+                {signalOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value} ({opt.count})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || globalFilter.trim() !== '') && (
-            <Button
+            {importBatches.length > 0 && (
+              <div className="relative flex-1 min-w-[135px]">
+                <Folder className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#64748b] pointer-events-none" />
+                <select
+                  value={activeBatch}
+                  onChange={(e) => setActiveBatch(e.target.value)}
+                  aria-label="Filter by upload batch"
+                  className="w-full h-8 rounded-lg border border-[#e2e8f0] bg-white pl-7 pr-2 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+                >
+                  <option value="ALL">All Uploads ({importBatches.length})</option>
+                  {importBatches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.label} — {b.count}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || globalFilter.trim() !== '') && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setLocalityFilter('ALL');
+                  setSignalFilter('ALL');
+                  setGlobalFilter('');
+                }}
+                className="h-8 text-[11px] text-[#64748b] hover:text-[#0f172a] shrink-0"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </Button>
+            )}
+          </div>
+
+          {/* Segmented Channel Filter Bar */}
+          <div className="grid grid-cols-3 bg-[#f1f5f9] p-1 rounded-lg border border-[#e2e8f0] text-[11px]">
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setLocalityFilter('ALL');
-                setSignalFilter('ALL');
-                setGlobalFilter('');
-              }}
-              className="h-8 text-[11px] text-[#64748b] hover:text-[#0f172a]"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Reset</span>
-            </Button>
-          )}
-
-          {importBatches.length > 0 && (
-            <select
-              value={activeBatch}
-              onChange={(e) => setActiveBatch(e.target.value)}
-              aria-label="Filter by upload batch"
-              className="h-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
-            >
-              <option value="ALL">All Uploads ({importBatches.length})</option>
-              {importBatches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.label} — {b.count}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <TabsList>
-            <TabsTrigger
-              active={channelFilter === 'ALL'}
               onClick={() => setChannelFilter('ALL')}
+              className={`py-1.5 px-2 rounded-md font-semibold transition-all text-center truncate ${
+                channelFilter === 'ALL'
+                  ? 'bg-[#0f172a] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#0f172a]'
+              }`}
             >
               All
-            </TabsTrigger>
-            <TabsTrigger
-              active={channelFilter === 'email_ready'}
+            </button>
+            <button
+              type="button"
               onClick={() => setChannelFilter('email_ready')}
+              className={`py-1.5 px-2 rounded-md font-semibold transition-all flex items-center justify-center gap-1.5 truncate ${
+                channelFilter === 'email_ready'
+                  ? 'bg-[#0f172a] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#0f172a]'
+              }`}
             >
-              Email Ready ({leads.filter((l) => Boolean(l.email)).length})
-            </TabsTrigger>
-            <TabsTrigger
-              active={channelFilter === 'social_dm_only'}
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="truncate">Email Ready ({leads.filter((l) => Boolean(l.email)).length})</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setChannelFilter('social_dm_only')}
+              className={`py-1.5 px-2 rounded-md font-semibold transition-all flex items-center justify-center gap-1.5 truncate ${
+                channelFilter === 'social_dm_only'
+                  ? 'bg-[#0f172a] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#0f172a]'
+              }`}
             >
-              Social / DM ({leads.filter((l) => !l.email).length})
-            </TabsTrigger>
-          </TabsList>
+              <span className="w-2 h-2 rounded-full bg-violet-400 shrink-0" />
+              <span className="truncate">Social / DM ({leads.filter((l) => !l.email).length})</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -833,7 +863,7 @@ export default function PipelineDataTable({
                         key={header.id}
                         className={
                           isPinnedRight
-                            ? 'sticky right-0 z-30 bg-[#f8fafc] border-l border-[#e2e8f0] shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]'
+                            ? 'md:sticky md:right-0 md:z-30 bg-[#f8fafc] md:border-l md:border-[#e2e8f0] md:shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]'
                             : 'bg-[#f8fafc]'
                         }
                       >
@@ -894,7 +924,7 @@ export default function PipelineDataTable({
                             key={cell.id}
                             className={
                               isPinnedRight
-                                ? `sticky right-0 z-10 border-l border-[#e2e8f0] shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.06)] ${pinnedBg}`
+                                ? `md:sticky md:right-0 md:z-10 md:border-l md:border-[#e2e8f0] md:shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.06)] ${pinnedBg}`
                                 : undefined
                             }
                           >

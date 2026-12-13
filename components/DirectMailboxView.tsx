@@ -13,6 +13,8 @@ import {
   Search,
   PanelRightOpen,
   UserCheck,
+  Pencil,
+  Plus,
 } from 'lucide-react';
 import { Lead, DirectEmailMessage, BrandId, FollowUpJob } from '@/lib/types';
 import type { InboundEmailMessage } from '@/lib/inbound-store';
@@ -69,6 +71,8 @@ export default function DirectMailboxView({
   const [showLeadPicker, setShowLeadPicker] = useState(false);
   const [leadSearch, setLeadSearch] = useState('');
   const [rightPaneTab, setRightPaneTab] = useState<'preview' | 'brief'>('preview');
+  const [mobileComposeTab, setMobileComposeTab] = useState<'compose' | 'preview' | 'brief'>('compose');
+  const [showInlineTemplateMenu, setShowInlineTemplateMenu] = useState(false);
   const [showPreview, setShowPreview] = useState(settings.defaultMailboxPreview);
   const [autoFollowUp, setAutoFollowUp] = useState(settings.autoFollowUpEnabled);
 
@@ -376,6 +380,55 @@ export default function DirectMailboxView({
         repliedCount={repliedFollowUpCount}
       />
 
+      {activeTab === 'compose' && (
+        <div className="xl:hidden grid grid-cols-3 bg-[#f1f5f9] p-1 rounded-xl border border-[#e2e8f0] text-xs">
+          <button
+            type="button"
+            onClick={() => setMobileComposeTab('compose')}
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              mobileComposeTab === 'compose'
+                ? 'bg-white text-[#0f172a] shadow-xs'
+                : 'text-[#64748b] hover:text-[#0f172a]'
+            }`}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            <span>Compose</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileComposeTab('preview');
+              setRightPaneTab('preview');
+              setShowPreview(true);
+            }}
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              mobileComposeTab === 'preview'
+                ? 'bg-white text-[#0f172a] shadow-xs'
+                : 'text-[#64748b] hover:text-[#0f172a]'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Live Preview</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileComposeTab('brief');
+              setRightPaneTab('brief');
+              setShowPreview(true);
+            }}
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              mobileComposeTab === 'brief'
+                ? 'bg-white text-[#0f172a] shadow-xs'
+                : 'text-[#64748b] hover:text-[#0f172a]'
+            }`}
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            <span>Lead Brief</span>
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {activeTab === 'compose' && (
         <MailboxSubRail
@@ -400,12 +453,16 @@ export default function DirectMailboxView({
         />
       )}
 
-      <div className={activeTab === 'compose' ? 'lg:col-span-9' : 'lg:col-span-12'}>
+      <div className={activeTab === 'compose' ? 'lg:col-span-9 order-1 lg:order-2' : 'lg:col-span-12'}>
         {activeTab === 'compose' && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div className={showPreview ? 'xl:col-span-7' : 'xl:col-span-12'}>
-              <div className="bg-white rounded-xl border border-[#e2e8f0] shadow-xs overflow-hidden flex flex-col">
-                <div className="bg-[#f8fafc] px-3.5 py-2 border-b border-[#e2e8f0] flex items-center justify-between">
+            <div
+              className={`${
+                mobileComposeTab === 'compose' ? 'block' : 'hidden xl:block'
+              } ${showPreview ? 'xl:col-span-7' : 'xl:col-span-12'}`}
+            >
+              <div className="bg-white rounded-xl border border-[#e2e8f0] shadow-xs overflow-visible flex flex-col">
+                <div className="bg-[#f8fafc] px-3.5 py-2 border-b border-[#e2e8f0] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-[#0f172a]">New Message</span>
                     <span
@@ -508,7 +565,7 @@ export default function DirectMailboxView({
                           </button>
 
                           {showLeadPicker && (
-                            <div className="absolute right-0 top-full mt-1 w-80 bg-white border border-[#e2e8f0] rounded-xl shadow-lg z-30 overflow-hidden text-xs">
+                            <div className="absolute right-0 top-full mt-1 w-[calc(100vw-3rem)] sm:w-80 bg-white border border-[#e2e8f0] rounded-xl shadow-lg z-40 overflow-hidden text-xs">
                               <div className="p-2 border-b border-[#f1f5f9] bg-[#f8fafc] space-y-1.5">
                                 <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase px-0.5">
                                   <span>Pipeline Leads ({leads.length})</span>
@@ -657,6 +714,72 @@ export default function DirectMailboxView({
                     />
                   </div>
 
+                  {/* Inline + Insert Template & Quick Variables Strip (mobile/tablet only; desktop uses left sub-rail) */}
+                  <div className="lg:hidden relative flex items-center gap-1.5 py-1.5 border-b border-slate-100">
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowInlineTemplateMenu((prev) => !prev)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#e2e8f0] bg-[#f8fafc] hover:bg-slate-100 text-[11px] font-semibold text-[#0f172a] cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3 text-[#2563eb]" />
+                        <span>Insert Template ({curatedTemplates.length})</span>
+                        <ChevronDown className="w-3 h-3 text-[#64748b]" />
+                      </button>
+
+                      {showInlineTemplateMenu && (
+                        <div className="absolute left-0 top-full mt-1 w-[calc(100vw-3rem)] sm:w-80 bg-white border border-[#e2e8f0] rounded-xl shadow-xl z-50 p-2 max-h-60 overflow-y-auto space-y-1">
+                          {curatedTemplates.length === 0 ? (
+                            <div className="p-3 text-center text-[11px] text-[#64748b]">
+                              No templates found for this brand.
+                            </div>
+                          ) : (
+                            curatedTemplates.map((tpl) => (
+                              <button
+                                key={tpl.id}
+                                type="button"
+                                onClick={() => {
+                                  applyTemplate(tpl);
+                                  setShowInlineTemplateMenu(false);
+                                }}
+                                className="w-full text-left p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-[#e2e8f0] transition-colors space-y-0.5 cursor-pointer"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-semibold text-[#0f172a] truncate">
+                                    {tpl.name}
+                                  </span>
+                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-[#2563eb] shrink-0">
+                                    T{tpl.touchStage}
+                                  </span>
+                                </div>
+                                <div className="text-[10px] text-[#64748b] truncate">
+                                  {tpl.subject}
+                                </div>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setBody((prev) => `${prev}{{founder_first_name}}`)}
+                        className="px-2 py-1 rounded-md bg-blue-50/80 hover:bg-blue-100 text-[#2563eb] border border-blue-200/70 font-mono text-[10px] shrink-0 cursor-pointer"
+                      >
+                        {'{{founder_first_name}}'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBody((prev) => `${prev}{{company_name}}`)}
+                        className="px-2 py-1 rounded-md bg-blue-50/80 hover:bg-blue-100 text-[#2563eb] border border-blue-200/70 font-mono text-[10px] shrink-0 cursor-pointer"
+                      >
+                        {'{{company_name}}'}
+                      </button>
+                    </div>
+                  </div>
+
                   <div onDragOver={(e) => e.preventDefault()} onDrop={handleDropOnBody} className="pt-1">
                     <textarea
                       rows={11}
@@ -744,9 +867,13 @@ export default function DirectMailboxView({
               </div>
             </div>
 
-            {showPreview && (
-              <div className="xl:col-span-5 space-y-2.5">
-                <div className="bg-white p-1 rounded-lg border border-[#e2e8f0] inline-flex items-center gap-1 w-full">
+            {(showPreview || mobileComposeTab !== 'compose') && (
+              <div
+                className={`${
+                  mobileComposeTab !== 'compose' ? 'block' : 'hidden xl:block'
+                } xl:col-span-5 space-y-2.5`}
+              >
+                <div className="hidden xl:inline-flex bg-white p-1 rounded-lg border border-[#e2e8f0] items-center gap-1 w-full">
                   <button
                     type="button"
                     onClick={() => setRightPaneTab('brief')}

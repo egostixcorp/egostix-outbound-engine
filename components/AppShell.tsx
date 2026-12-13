@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { UserCircle2 } from 'lucide-react';
+import { Menu, UserCircle2 } from 'lucide-react';
 import { getBrandConfig } from '@/lib/brands';
 import { useOutbound } from '@/components/OutboundProvider';
 import Sidebar from '@/components/Sidebar';
@@ -13,6 +13,9 @@ import AgentStatusBadge from '@/components/AgentStatusBadge';
 const ROUTE_TITLES: Record<string, string> = {
   '/overview': 'Engine Overview & Guide',
   '/': 'Direct Mailbox',
+  '/mailbox/inbox': 'Direct Mailbox · Inbox',
+  '/mailbox/sent': 'Direct Mailbox · Sent',
+  '/mailbox/followups': 'Direct Mailbox · Auto Follow-ups',
   '/pipeline': 'Pipeline & Leads',
   '/pipeline/kanban': 'Pipeline Kanban Board',
   '/normalizer': 'Data Normalizer',
@@ -44,6 +47,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   } = useOutbound();
 
   const activeBrandConfig = getBrandConfig(activeBrand);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pageTitle = ROUTE_TITLES[pathname] || 'Egostix Outbound';
   const isPipeline = pathname === '/pipeline' || pathname === '/pipeline/kanban';
   const isAuthRoute = pathname === '/login';
@@ -57,7 +61,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] flex font-sans">
+    <div className="h-dvh w-full overflow-hidden bg-[#f8fafc] text-[#1e293b] flex font-sans">
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <Sidebar
         activeBrand={activeBrand}
         setActiveBrand={setActiveBrand}
@@ -71,11 +83,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         sentCount={sentCount}
         inboxCount={inboxCount}
         isMockMode={domainInfo ? domainInfo.isMock : true}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-xs sticky top-0 z-30 px-5 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center space-x-2.5 min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <header className="h-14 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-xs z-30 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center space-x-2 sm:space-x-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#e2e8f0] bg-white text-[#0f172a] hover:bg-slate-50 shrink-0"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
             <h1 className="text-xs font-bold text-[#0f172a] uppercase tracking-wider truncate">
               {pageTitle}
             </h1>
@@ -172,7 +194,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="p-4 lg:p-5 flex-1">{children}</main>
+        <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5">{children}</main>
       </div>
     </div>
   );

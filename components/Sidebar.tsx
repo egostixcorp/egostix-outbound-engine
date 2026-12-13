@@ -35,6 +35,8 @@ interface SidebarProps {
   sentCount: number;
   inboxCount?: number;
   isMockMode?: boolean;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 const PRESET_PREFIXES = ['titas', 'arun', 'hello', 'growth'];
@@ -52,6 +54,8 @@ export default function Sidebar({
   sentCount,
   inboxCount = 0,
   isMockMode = true,
+  mobileOpen = false,
+  onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname() || '/';
   const brandConfig = getBrandConfig(activeBrand);
@@ -128,8 +132,8 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`${isCollapsed ? 'w-16' : 'w-60'
-        } bg-white border-r border-[#e2e8f0] flex flex-col shrink-0 h-screen sticky top-0 select-none transition-[width] duration-200 ease-out`}
+      className={`${isCollapsed ? 'w-60 md:w-16' : 'w-60'
+        } ${mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex h-dvh' : 'hidden md:flex md:h-full'} bg-white border-r border-[#e2e8f0] flex-col shrink-0 select-none transition-[width] duration-200 ease-out`}
     >
       {/* Top Brand Header + Collapse Toggle */}
       <div

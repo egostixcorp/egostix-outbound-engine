@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, Table2, RotateCcw } from 'lucide-react';
+import { Search, Table2, RotateCcw, MapPin, Zap } from 'lucide-react';
 import { useOutbound } from '@/components/OutboundProvider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CrmStage, Lead } from '@/lib/types';
@@ -183,7 +183,7 @@ export default function KanbanPageView() {
   return (
     <div className="space-y-4">
       {/* Stage Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {CRM_STAGE_COLUMNS.map((col) => (
           <div
             key={col.id}
@@ -200,69 +200,92 @@ export default function KanbanPageView() {
         ))}
       </div>
 
-      {/* Filter & Actions Bar */}
-      <div className="bg-white p-3 rounded-xl border border-[#e2e8f0] shadow-xs flex flex-wrap items-center justify-between gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search company, owner, locality, social, or signal..."
-            className="pl-8 h-8"
-          />
+      {/* Dual-Section Structured Card (Enterprise Dashboard) */}
+      <div className="rounded-xl border border-[#e2e8f0] bg-white shadow-xs overflow-hidden">
+        <div className="bg-[#f8fafc] border-b border-[#e2e8f0] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm font-bold text-[#0f172a]">
+              All Leads ({brandScopedLeads.length})
+            </span>
+            <span className="text-[11px] font-medium text-[#64748b]">
+              Kanban Board
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || search.trim() !== '') && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setLocalityFilter('ALL');
+                  setSignalFilter('ALL');
+                  setSearch('');
+                }}
+                className="h-8 text-[11px]"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </Button>
+            )}
+
+            <Link href="/pipeline">
+              <Button variant="outline" size="sm" className="h-8 bg-white text-xs">
+                <Table2 className="w-3.5 h-3.5" />
+                <span>Table View</span>
+              </Button>
+            </Link>
+          </div>
         </div>
 
-        <select
-          value={localityFilter}
-          onChange={(e) => setLocalityFilter(e.target.value)}
-          aria-label="Filter Kanban by location"
-          className="h-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[11px] font-medium text-[#334155]"
-        >
-          <option value="ALL">All Locations ({brandScopedLeads.length})</option>
-          {localityOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.value} ({opt.count})
-            </option>
-          ))}
-        </select>
+        <div className="p-3 sm:p-3.5 space-y-2.5">
+          <div className="relative w-full">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search company, owner, locality, social, or signal..."
+              className="pl-8 h-9 text-xs bg-white border-[#e2e8f0]"
+            />
+          </div>
 
-        <select
-          value={signalFilter}
-          onChange={(e) => setSignalFilter(e.target.value)}
-          aria-label="Filter Kanban by signal or gap"
-          className="h-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[11px] font-medium text-[#334155]"
-        >
-          <option value="ALL">All Signals / Gaps ({signalOptions.length})</option>
-          {signalOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.value} ({opt.count})
-            </option>
-          ))}
-        </select>
+          <div className="flex flex-row flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[140px]">
+              <MapPin className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#64748b] pointer-events-none" />
+              <select
+                value={localityFilter}
+                onChange={(e) => setLocalityFilter(e.target.value)}
+                aria-label="Filter Kanban by location"
+                className="w-full h-8 rounded-lg border border-[#e2e8f0] bg-white pl-7 pr-2 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+              >
+                <option value="ALL">All Locations ({brandScopedLeads.length})</option>
+                {localityOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value} ({opt.count})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || search.trim() !== '') && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setLocalityFilter('ALL');
-              setSignalFilter('ALL');
-              setSearch('');
-            }}
-            className="h-8 text-[11px]"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Reset</span>
-          </Button>
-        )}
-
-        <Link href="/pipeline">
-          <Button variant="outline" size="sm" className="h-8">
-            <Table2 className="w-3.5 h-3.5" />
-            <span>Table View</span>
-          </Button>
-        </Link>
+            <div className="relative flex-1 min-w-[140px]">
+              <Zap className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#64748b] pointer-events-none" />
+              <select
+                value={signalFilter}
+                onChange={(e) => setSignalFilter(e.target.value)}
+                aria-label="Filter Kanban by signal or gap"
+                className="w-full h-8 rounded-lg border border-[#e2e8f0] bg-white pl-7 pr-2 text-[11px] font-medium text-[#334155] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+              >
+                <option value="ALL">All Signals / Gaps ({signalOptions.length})</option>
+                {signalOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value} ({opt.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Kanban Board */}

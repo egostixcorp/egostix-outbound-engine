@@ -245,7 +245,7 @@ export default function SettingsView() {
             onChange={(checked) => void savePartial({ autoProcessLocalFollowUps: checked })}
           />
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-[#334155]">
                 Touch 2 Delay (Days)
@@ -330,7 +330,7 @@ export default function SettingsView() {
             onChange={(checked) => void savePartial({ defaultDryRun: checked })}
           />
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-[#334155]">
                 Monthly Email Quota

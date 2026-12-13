@@ -38,7 +38,7 @@ export default function MailboxSubRail({
   onDragStartTemplate,
 }: MailboxSubRailProps) {
   return (
-    <div className="lg:col-span-3 space-y-3">
+    <div className="hidden lg:block lg:col-span-3 order-2 lg:order-1 space-y-3">
       <div className="bg-white rounded-lg border border-[#e2e8f0] p-1 space-y-0.5 text-xs shadow-xs">
         <button
           type="button"
