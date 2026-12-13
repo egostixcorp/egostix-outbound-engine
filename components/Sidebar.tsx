@@ -133,7 +133,7 @@ export default function Sidebar({
   return (
     <aside
       className={`${isCollapsed ? 'w-60 md:w-16' : 'w-60'
-        } ${mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex h-dvh' : 'hidden md:flex md:h-full'} bg-white border-r border-[#e2e8f0] flex-col shrink-0 select-none transition-[width] duration-200 ease-out`}
+        } ${mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex h-dvh' : 'hidden md:flex md:h-full'} bg-white border-r border-[#e2e8f0] flex-col shrink-0 select-none`}
     >
       {/* Top Brand Header + Collapse Toggle */}
       <div
@@ -141,7 +141,11 @@ export default function Sidebar({
           }`}
       >
         {!isCollapsed && (
-          <Link href="/overview" className="flex overflow-hidden items-center space-x-2.5 min-w-0">
+          <Link
+            href="/overview"
+            onClick={() => onCloseMobile?.()}
+            className="flex overflow-hidden items-center space-x-2.5 min-w-0"
+          >
             <Image
               src="/images/egostix-gtm-logo.png"
               alt="Egostix Outbound Engine"
@@ -188,6 +192,7 @@ export default function Sidebar({
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => onCloseMobile?.()}
                 title={isCollapsed ? item.label : undefined}
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
@@ -276,7 +281,7 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => setActiveBrand('exelth')}
-                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-all ${activeBrand === 'exelth'
+                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-150 ${activeBrand === 'exelth'
                     ? 'bg-teal-700 text-white font-semibold shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
                     }`}
@@ -287,7 +292,7 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => setActiveBrand('egostix_media')}
-                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-all ${activeBrand === 'egostix_media'
+                  className={`py-1 px-2 rounded text-[11px] font-medium flex items-center justify-center gap-1 transition-colors duration-150 ${activeBrand === 'egostix_media'
                     ? 'bg-[#0f172a] text-white font-semibold shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
                     }`}
@@ -317,7 +322,7 @@ export default function Sidebar({
                     setSelectedSenderId('arun');
                     if (customPrefix === 'titas') setCustomPrefix('arun');
                   }}
-                  className={`py-1 px-2 rounded text-[11px] font-medium transition-all ${selectedSender.id === 'arun'
+                  className={`py-1 px-2 rounded text-[11px] font-medium transition-colors duration-150 ${selectedSender.id === 'arun'
                     ? 'bg-white text-[#0f172a] font-bold shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
                     }`}
@@ -330,7 +335,7 @@ export default function Sidebar({
                     setSelectedSenderId('titas');
                     if (customPrefix === 'arun') setCustomPrefix('titas');
                   }}
-                  className={`py-1 px-2 rounded text-[11px] font-medium transition-all ${selectedSender.id === 'titas'
+                  className={`py-1 px-2 rounded text-[11px] font-medium transition-colors duration-150 ${selectedSender.id === 'titas'
                     ? 'bg-white text-[#0f172a] font-bold shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
                     }`}

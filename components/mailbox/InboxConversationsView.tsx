@@ -144,7 +144,7 @@ export default function InboxConversationsView({
           disabled={isSyncingInbox}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#e2e8f0] bg-white hover:bg-slate-50 text-[11px] font-semibold text-[#334155] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]"
         >
-          <RefreshCw className={`w-3 h-3 ${isSyncingInbox ? 'animate-spin text-[#2563eb]' : ''}`} />
+          <RefreshCw className={`w-3 h-3 ${isSyncingInbox ? 'animate-spin motion-reduce:animate-none text-[#2563eb]' : ''}`} />
           <span>Sync Resend Inbox</span>
         </button>
       </div>

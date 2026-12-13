@@ -293,7 +293,7 @@ export default function SettingsView() {
               disabled={isRunningFollowUps}
             >
               {isRunningFollowUps ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <RefreshCw className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
               ) : (
                 <Play className="w-3.5 h-3.5 text-emerald-600" />
               )}

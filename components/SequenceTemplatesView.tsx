@@ -65,6 +65,7 @@ export default function SequenceTemplatesView({
   const [bodyInput, setBodyInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showVariables, setShowVariables] = useState(false);
   const [previewExpanded, setPreviewExpanded] = useState(false);
@@ -73,6 +74,14 @@ export default function SequenceTemplatesView({
   useEffect(() => {
     setPreviewMode(settings.defaultTemplatePreview);
   }, [settings.defaultTemplatePreview]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewExpanded(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const brandConfig = getBrandConfig(selectedBrand);
@@ -194,6 +203,7 @@ export default function SequenceTemplatesView({
     if (!activeFolder) return;
     setIsSaving(true);
     setSaveSuccess(false);
+    setSaveError(null);
 
     const updated: SequenceTemplateItem = {
       id: getFolderTemplateKey(selectedBrand, activeFolder.id, activeTouch),
@@ -210,16 +220,22 @@ export default function SequenceTemplatesView({
     };
 
     try {
-      await fetch('/api/templates', {
+      const res = await fetch('/api/templates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'save', template: updated }),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `Save failed (${res.status})`);
+      }
       await refreshTemplates();
       setSaveSuccess(true);
+      setPreviewExpanded(false);
       setTimeout(() => setSaveSuccess(false), 2500);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save template', err);
+      setSaveError(err?.message || 'Failed to save & sync template');
     } finally {
       setIsSaving(false);
     }
@@ -296,7 +312,7 @@ export default function SequenceTemplatesView({
               <button
                 type="button"
                 onClick={() => handleSelectBrand('exelth')}
-                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                   selectedBrand === 'exelth'
                     ? 'bg-teal-700 text-white shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
@@ -308,7 +324,7 @@ export default function SequenceTemplatesView({
               <button
                 type="button"
                 onClick={() => handleSelectBrand('egostix_media')}
-                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                   selectedBrand === 'egostix_media'
                     ? 'bg-[#0f172a] text-white shadow-xs'
                     : 'text-[#64748b] hover:text-[#0f172a]'
@@ -550,7 +566,7 @@ export default function SequenceTemplatesView({
                     key={t}
                     type="button"
                     onClick={() => setActiveTouch(t)}
-                    className={`py-1.5 px-2 rounded-full font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`py-1.5 px-2 rounded-full font-semibold transition-colors duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
                       isSelected
                         ? 'bg-[#0f172a] text-white shadow-xs'
                         : 'text-[#475569] hover:text-[#0f172a]'
@@ -671,7 +687,7 @@ export default function SequenceTemplatesView({
 
             {/* Functional Peek Preview Sheet (Fixed bottom overlay on mobile, right column on lg+) */}
             <div
-              className={`lg:col-span-6 fixed bottom-0 inset-x-0 md:left-60 lg:static bg-white rounded-t-2xl lg:rounded-xl border-t lg:border border-[#e2e8f0] p-3.5 sm:p-4 space-y-3 text-xs flex flex-col transition-all ${
+              className={`lg:col-span-6 fixed bottom-0 inset-x-0 md:left-60 lg:static bg-white rounded-t-2xl lg:rounded-xl border-t lg:border border-[#e2e8f0] p-3.5 sm:p-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:pb-4 space-y-3 text-xs flex flex-col transition-transform duration-200 ease-out ${
                 previewExpanded
                   ? 'z-50 max-h-[82vh] shadow-2xl lg:max-h-none lg:shadow-xs lg:z-auto'
                   : 'z-30 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] lg:shadow-xs lg:z-auto'
@@ -760,6 +776,12 @@ export default function SequenceTemplatesView({
                   )}
                 </div>
               </div>
+
+              {saveError && (
+                <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-700 shrink-0">
+                  {saveError}
+                </div>
+              )}
 
               <button
                 type="button"

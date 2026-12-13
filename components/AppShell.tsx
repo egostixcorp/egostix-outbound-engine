@@ -54,7 +54,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isAuthRoute) {
     return (
-      <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] flex items-center justify-center p-4 font-sans">
+      <div className="min-h-dvh bg-[#f8fafc] text-[#1e293b] flex items-center justify-center p-4 font-sans">
         {children}
       </div>
     );
@@ -101,7 +101,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <h1 className="text-xs font-bold text-[#0f172a] uppercase tracking-wider truncate">
               {pageTitle}
             </h1>
-            <span className="font-mono text-[11px] text-[#64748b] bg-[#f1f5f9] px-2 py-0.5 rounded border border-[#e2e8f0] shrink-0">
+            <span className="font-mono tabular-nums text-[11px] text-[#64748b] bg-[#f1f5f9] px-2 py-0.5 rounded border border-[#e2e8f0] shrink-0">
               {leads.length} Leads
             </span>
           </div>
@@ -111,7 +111,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setBrandFilter('ALL')}
-                className={`px-2 py-0.5 rounded font-medium transition-all ${
+                className={`px-2 py-0.5 rounded font-medium transition-colors duration-150 ${
                   brandFilter === 'ALL'
                     ? 'bg-white text-[#0f172a] font-bold shadow-xs'
                     : 'text-[#64748b]'
@@ -122,7 +122,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setBrandFilter('exelth')}
-                className={`px-2 py-0.5 rounded font-semibold flex items-center gap-1 transition-all ${
+                className={`px-2 py-0.5 rounded font-semibold flex items-center gap-1 transition-colors duration-150 ${
                   brandFilter === 'exelth'
                     ? 'bg-teal-700 text-white shadow-xs'
                     : 'text-teal-800 hover:bg-teal-100/60'
@@ -134,7 +134,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setBrandFilter('egostix_media')}
-                className={`px-2 py-0.5 rounded font-semibold flex items-center gap-1 transition-all ${
+                className={`px-2 py-0.5 rounded font-semibold flex items-center gap-1 transition-colors duration-150 ${
                   brandFilter === 'egostix_media'
                     ? 'bg-[#0f172a] text-white shadow-xs'
                     : 'text-blue-800 hover:bg-blue-100/60'

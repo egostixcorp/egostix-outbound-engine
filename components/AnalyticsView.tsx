@@ -150,7 +150,7 @@ export default function AnalyticsView({
           </div>
           <div className="w-full bg-[#f1f5f9] h-1.5 rounded-full overflow-hidden">
             <div
-              className="bg-[#2563eb] h-full rounded-full transition-all duration-500"
+              className="bg-[#2563eb] h-full rounded-full transition-colors duration-200"
               style={{ width: `${Math.max(effectiveQuotaPct, 2)}%` }}
             ></div>
           </div>
@@ -213,7 +213,7 @@ export default function AnalyticsView({
       <div className="bg-white p-4 rounded-lg border border-[#e2e8f0] shadow-xs space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a]">
               Live Resend Sender Domain Breakdown
             </h3>
@@ -279,12 +279,12 @@ export default function AnalyticsView({
             
             <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
               <div
-                className="bg-teal-600 h-full transition-all duration-500"
+                className="bg-teal-600 h-full transition-colors duration-200"
                 style={{ width: `${totalLeads > 0 ? exelthPct : 50}%` }}
                 title={`Exelth: ${exelthPct}%`}
               ></div>
               <div
-                className="bg-[#0f172a] h-full transition-all duration-500"
+                className="bg-[#0f172a] h-full transition-colors duration-200"
                 style={{ width: `${totalLeads > 0 ? mediaPct : 50}%` }}
                 title={`Egostix Media: ${mediaPct}%`}
               ></div>
@@ -407,7 +407,7 @@ export default function AnalyticsView({
               onClick={() => void loadRecentDispatches(true)}
               disabled={isSyncingResend}
             >
-              <RefreshCw className={`w-3 h-3 ${isSyncingResend ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3 h-3 ${isSyncingResend ? 'animate-spin motion-reduce:animate-none' : ''}`} />
               <span>Sync Resend API</span>
             </Button>
             <span className="font-mono text-xs font-bold text-[#0f172a] bg-slate-100 px-2.5 py-1 rounded border border-slate-200">

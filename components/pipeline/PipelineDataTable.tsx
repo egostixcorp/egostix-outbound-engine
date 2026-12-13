@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useReactTable,
@@ -170,6 +170,24 @@ export default function PipelineDataTable({
   const [globalFilter, setGlobalFilter] = useState('');
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [showColumnMenu, setShowColumnMenu] = useState(false);
+  const columnMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (columnMenuRef.current && !columnMenuRef.current.contains(e.target as Node)) {
+        setShowColumnMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowColumnMenu(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
   const [activeSheet, setActiveSheet] = useState<string>('ALL');
   const [activeBatch, setActiveBatch] = useState<string>('ALL');
   const [channelFilter, setChannelFilter] = useState<'ALL' | 'email_ready' | 'social_dm_only'>('ALL');
@@ -667,7 +685,7 @@ export default function PipelineDataTable({
           {/* Right Actions: Columns + Import Excel/CSV + Clear */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             {viewMode === 'excel' && (
-              <div className="relative">
+              <div ref={columnMenuRef} className="relative">
                 <Button
                   variant="outline"
                   size="sm"
@@ -788,7 +806,7 @@ export default function PipelineDataTable({
               </div>
             )}
 
-            {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || globalFilter.trim() !== '') && (
+            {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || activeBatch !== 'ALL' || channelFilter !== 'ALL' || globalFilter.trim() !== '') && (
               <Button
                 type="button"
                 variant="ghost"
@@ -796,6 +814,8 @@ export default function PipelineDataTable({
                 onClick={() => {
                   setLocalityFilter('ALL');
                   setSignalFilter('ALL');
+                  setActiveBatch('ALL');
+                  setChannelFilter('ALL');
                   setGlobalFilter('');
                 }}
                 className="h-8 text-[11px] text-[#64748b] hover:text-[#0f172a] shrink-0"
@@ -811,7 +831,7 @@ export default function PipelineDataTable({
             <button
               type="button"
               onClick={() => setChannelFilter('ALL')}
-              className={`py-1.5 px-2 rounded-md font-semibold transition-all text-center truncate ${
+              className={`py-1.5 px-2 rounded-md font-semibold transition-colors duration-150 text-center truncate ${
                 channelFilter === 'ALL'
                   ? 'bg-[#0f172a] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#0f172a]'
@@ -822,7 +842,7 @@ export default function PipelineDataTable({
             <button
               type="button"
               onClick={() => setChannelFilter('email_ready')}
-              className={`py-1.5 px-2 rounded-md font-semibold transition-all flex items-center justify-center gap-1.5 truncate ${
+              className={`py-1.5 px-2 rounded-md font-semibold transition-colors duration-150 flex items-center justify-center gap-1.5 truncate ${
                 channelFilter === 'email_ready'
                   ? 'bg-[#0f172a] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#0f172a]'
@@ -834,7 +854,7 @@ export default function PipelineDataTable({
             <button
               type="button"
               onClick={() => setChannelFilter('social_dm_only')}
-              className={`py-1.5 px-2 rounded-md font-semibold transition-all flex items-center justify-center gap-1.5 truncate ${
+              className={`py-1.5 px-2 rounded-md font-semibold transition-colors duration-150 flex items-center justify-center gap-1.5 truncate ${
                 channelFilter === 'social_dm_only'
                   ? 'bg-[#0f172a] text-white shadow-xs'
                   : 'text-[#475569] hover:text-[#0f172a]'

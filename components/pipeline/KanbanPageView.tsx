@@ -193,7 +193,7 @@ export default function KanbanPageView() {
               <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotClass}`} />
               <span className="text-[11px] font-semibold text-[#475569] truncate">{col.label}</span>
             </div>
-            <span className="text-base font-bold font-mono text-[#0f172a]">
+            <span className="text-base font-bold font-mono tabular-nums text-[#0f172a]">
               {stageCounts[col.id] || 0}
             </span>
           </div>

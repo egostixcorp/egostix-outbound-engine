@@ -74,7 +74,7 @@ export default function AgentStatusBadge() {
         onClick={() => setMenuOpen((prev) => !prev)}
         title={tooltipText}
         aria-label={tooltipText}
-        className={`relative p-1 rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] ${
+        className={`relative p-1 rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] ${
           status.isActive
             ? 'border-emerald-300 bg-emerald-50/70 shadow-xs'
             : 'border-[#e2e8f0] bg-white hover:bg-[#f8fafc]'
@@ -86,12 +86,12 @@ export default function AgentStatusBadge() {
           width={20}
           height={20}
           className={`w-5 h-5 rounded-full object-cover ${
-            status.isActive ? 'animate-agent-wiggle' : ''
+            status.isActive ? 'animate-agent-wiggle motion-reduce:animate-none' : ''
           }`}
         />
         {status.isActive && (
           <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 ring-1 ring-white" />
           </span>
         )}

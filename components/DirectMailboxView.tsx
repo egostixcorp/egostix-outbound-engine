@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Send,
   CheckCircle2,
@@ -54,6 +55,9 @@ export default function DirectMailboxView({
 
   const isMockMode = domainInfo ? domainInfo.isMock : true;
 
+  const router = useRouter();
+  const leadPickerRef = useRef<HTMLDivElement>(null);
+  const templateMenuRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<'compose' | 'inbox' | 'sent' | 'followups'>(initialTab);
   const [inboxMessages, setInboxMessages] = useState<InboundEmailMessage[]>([]);
   const [isSyncingInbox, setIsSyncingInbox] = useState(false);
@@ -371,6 +375,42 @@ export default function DirectMailboxView({
     void loadInbox(true);
   }, [loadInbox]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || initialTab !== 'compose') return;
+    const params = new URLSearchParams(window.location.search);
+    const replyTo = params.get('replyTo');
+    const replySubject = params.get('replySubject');
+    if (replyTo) {
+      setRecipients([replyTo]);
+      if (replySubject) {
+        setSubject(replySubject.startsWith('Re:') ? replySubject : `Re: ${replySubject}`);
+      }
+    }
+  }, [initialTab]);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (leadPickerRef.current && !leadPickerRef.current.contains(e.target as Node)) {
+        setShowLeadPicker(false);
+      }
+      if (templateMenuRef.current && !templateMenuRef.current.contains(e.target as Node)) {
+        setShowInlineTemplateMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowLeadPicker(false);
+        setShowInlineTemplateMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
   return (
     <div className="space-y-4">
       <MailboxAnalyticsStrip
@@ -385,7 +425,7 @@ export default function DirectMailboxView({
           <button
             type="button"
             onClick={() => setMobileComposeTab('compose')}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
               mobileComposeTab === 'compose'
                 ? 'bg-white text-[#0f172a] shadow-xs'
                 : 'text-[#64748b] hover:text-[#0f172a]'
@@ -401,7 +441,7 @@ export default function DirectMailboxView({
               setRightPaneTab('preview');
               setShowPreview(true);
             }}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
               mobileComposeTab === 'preview'
                 ? 'bg-white text-[#0f172a] shadow-xs'
                 : 'text-[#64748b] hover:text-[#0f172a]'
@@ -417,7 +457,7 @@ export default function DirectMailboxView({
               setRightPaneTab('brief');
               setShowPreview(true);
             }}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
               mobileComposeTab === 'brief'
                 ? 'bg-white text-[#0f172a] shadow-xs'
                 : 'text-[#64748b] hover:text-[#0f172a]'
@@ -554,7 +594,7 @@ export default function DirectMailboxView({
                           </button>
                         )}
 
-                        <div className="relative">
+                        <div ref={leadPickerRef} className="relative">
                           <button
                             type="button"
                             onClick={() => setShowLeadPicker(!showLeadPicker)}
@@ -571,7 +611,7 @@ export default function DirectMailboxView({
                                   <span>Pipeline Leads ({leads.length})</span>
                                   <span>Click to pick • Icon to open</span>
                                 </div>
-                                <div className="relative">
+                                <div ref={leadPickerRef} className="relative">
                                   <Search className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
                                   <input
                                     type="text"
@@ -616,6 +656,42 @@ export default function DirectMailboxView({
   useEffect(() => {
     void loadInbox(true);
   }, [loadInbox]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || initialTab !== 'compose') return;
+    const params = new URLSearchParams(window.location.search);
+    const replyTo = params.get('replyTo');
+    const replySubject = params.get('replySubject');
+    if (replyTo) {
+      setRecipients([replyTo]);
+      if (replySubject) {
+        setSubject(replySubject.startsWith('Re:') ? replySubject : `Re: ${replySubject}`);
+      }
+    }
+  }, [initialTab]);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (leadPickerRef.current && !leadPickerRef.current.contains(e.target as Node)) {
+        setShowLeadPicker(false);
+      }
+      if (templateMenuRef.current && !templateMenuRef.current.contains(e.target as Node)) {
+        setShowInlineTemplateMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowLeadPicker(false);
+        setShowInlineTemplateMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   return (
                                       <div className="p-3 text-center text-slate-400 text-xs">
@@ -716,7 +792,7 @@ export default function DirectMailboxView({
 
                   {/* Inline + Insert Template & Quick Variables Strip (mobile/tablet only; desktop uses left sub-rail) */}
                   <div className="lg:hidden relative flex items-center gap-1.5 py-1.5 border-b border-slate-100">
-                    <div className="relative shrink-0">
+                    <div ref={templateMenuRef} className="relative shrink-0">
                       <button
                         type="button"
                         onClick={() => setShowInlineTemplateMenu((prev) => !prev)}
@@ -814,7 +890,7 @@ export default function DirectMailboxView({
                       type="button"
                       onClick={() => handleSendEmail(false)}
                       disabled={isSending}
-                      className={`py-1.5 px-4 rounded-lg font-bold text-xs flex items-center gap-1.5 text-white shadow-xs transition-all ${
+                      className={`py-1.5 px-4 rounded-lg font-bold text-xs flex items-center gap-1.5 text-white shadow-xs transition-colors duration-150 ${
                         isSending ? 'bg-slate-400 cursor-not-allowed' : 'bg-[#2563eb] hover:bg-[#1d4ed8]'
                       }`}
                     >
@@ -944,11 +1020,18 @@ export default function DirectMailboxView({
             isSyncingInbox={isSyncingInbox}
             onSyncInbox={() => void loadInbox(true)}
             onReplyToThread={(contactEmail, latestSubject) => {
-              setRecipients([contactEmail]);
-              setSubject(
-                latestSubject.startsWith('Re:') ? latestSubject : `Re: ${latestSubject}`
-              );
-              setActiveTab('compose');
+              const formattedSubject = latestSubject.startsWith('Re:')
+                ? latestSubject
+                : `Re: ${latestSubject}`;
+              if (initialTab !== 'compose') {
+                router.push(
+                  `/?replyTo=${encodeURIComponent(contactEmail)}&replySubject=${encodeURIComponent(formattedSubject)}`
+                );
+              } else {
+                setRecipients([contactEmail]);
+                setSubject(formattedSubject);
+                setActiveTab('compose');
+              }
             }}
           />
         )}
