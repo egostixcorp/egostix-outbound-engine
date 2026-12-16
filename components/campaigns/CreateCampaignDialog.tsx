@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import BrandIcon from '@/components/BrandIcon';
-import { BrandId, IndustryCategory } from '@/lib/types';
+import { BrandId, IndustryCategory, SendingAccount } from '@/lib/types';
 import {
   Rocket,
   Save,
@@ -61,6 +61,8 @@ export default function CreateCampaignDialog({
   const [description, setDescription] = useState('');
   const [brandId, setBrandId] = useState<BrandId>(activeBrand);
   const [senderId, setSenderId] = useState<'titas' | 'arun'>('titas');
+  const [accounts, setAccounts] = useState<SendingAccount[]>([]);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [customPrefix, setCustomPrefix] = useState('');
   const [folderId, setFolderId] = useState('');
   const [clientCategory, setClientCategory] = useState<string>('all');
@@ -72,8 +74,34 @@ export default function CreateCampaignDialog({
     setClientCategory('all');
   }, [brandId]);
 
+  useEffect(() => {
+    if (!open) return;
+    fetch('/api/agent/accounts')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.ok && Array.isArray(d.accounts)) {
+          setAccounts(d.accounts);
+        }
+      })
+      .catch(() => {});
+  }, [open]);
+
+  const brandAccounts = useMemo(
+    () =>
+      accounts.filter(
+        (a) => a.brandId === brandId && a.isVerified && a.status !== 'paused'
+      ),
+    [accounts, brandId]
+  );
+
+  const selectedAccount = useMemo(
+    () => brandAccounts.find((a) => a.id === selectedAccountId) || brandAccounts[0],
+    [brandAccounts, selectedAccountId]
+  );
+
   const sendingDomain = brandId === 'exelth' ? 'outreach.exelth.com' : 'outreach.egostix.com';
-  const senderEmail = `${customPrefix.trim() || senderId}@${sendingDomain}`;
+  const senderEmail =
+    selectedAccount?.email || `${customPrefix.trim() || senderId}@${sendingDomain}`;
 
   const brandFolders = useMemo(() => {
     return folders.filter((f) => f.brandId === brandId);
@@ -128,8 +156,10 @@ export default function CreateCampaignDialog({
           name: name.trim(),
           description: description.trim(),
           brand_id: brandId,
-          sender_id: senderId,
-          custom_prefix: customPrefix.trim() || undefined,
+          sender_id: selectedAccount?.email.startsWith('arun') ? 'arun' : senderId,
+          custom_prefix: selectedAccount
+            ? selectedAccount.email.split('@')[0]
+            : customPrefix.trim() || undefined,
           folder_id: selectedFolderId,
           folder_name: selectedFolder?.name,
           lead_filter: { clientCategory },
@@ -225,15 +255,22 @@ export default function CreateCampaignDialog({
               <div className="space-y-1.5">
                 <label className="h-4 flex items-center gap-1.5 text-xs font-medium text-[#0f172a]">
                   <UserCheck className="h-3.5 w-3.5 text-[#64748b]" />
-                  Sender
+                  Sending Account
                 </label>
                 <select
-                  value={senderId}
-                  onChange={(e) => setSenderId(e.target.value as 'titas' | 'arun')}
+                  value={selectedAccount?.id || ''}
+                  onChange={(e) => setSelectedAccountId(e.target.value)}
                   className="w-full h-10 rounded-md border border-[#e2e8f0] bg-white px-3 text-xs text-[#0f172a] focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 >
-                  <option value="titas">Titas</option>
-                  <option value="arun">Arun Roy</option>
+                  {brandAccounts.length === 0 ? (
+                    <option value="">Default ({senderId})</option>
+                  ) : (
+                    brandAccounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.email} ({acc.warmupScore}% warm)
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
             </div>

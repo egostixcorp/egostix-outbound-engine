@@ -13,6 +13,7 @@ This repository is an **AI-native, dual-brand outbound email command center** fo
   - `data/sent-history.json` — Direct & batch sent dispatches
   - `data/followups.json` — Scheduled Touch 2 (`+3d`) & Touch 3 (`+7d`) follow-ups
   - `data/campaigns.json` — Email campaigns, category filters & dispatch stats
+  - `data/accounts.json` — Verified sending accounts, warm-up scores & daily limits
 - **Shared Supabase Sync**: When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) are configured in `.env.local` and `supabase/schema.sql` (plus `supabase/migrations/*.sql`) is applied, all writes dual-sync to Supabase Postgres. Co-founders/team members sign in at `/login` using the shared team Supabase account to see live updates across devices.
 
 ### Base URL & Authentication
@@ -114,9 +115,19 @@ This repository is an **AI-native, dual-brand outbound email command center** fo
 
 ---
 
+### H. Sending Accounts & Warm-Up (`/api/agent/accounts`)
+- **`GET /api/agent/accounts?brand_id=egostix_media|exelth`** — Lists sending accounts with live `warmupScore`, `dailyLimit`, `sentToday`, and `isVerified`.
+- **`POST /api/agent/accounts`** — Create an account (`label`, `email`, `provider`, `brand_id`, `daily_limit`), verify an account (`{ "action": "test", "id": "..." }`), or sync live Resend domains (`{ "action": "sync_resend" }`).
+- **`PATCH /api/agent/accounts`** — Update account `status` (`active` / `warming` / `paused`) or `daily_limit`.
+- **`DELETE /api/agent/accounts?id=<id>`** — Deletes an account.
+
+---
+
 ## 3. End-to-End Chat Workflow for Co-Founders
-1. **Create Angle**: `POST /api/agent/templates` with folder name + 3 touches.
-2. **Normalize & Load Leads**: `POST /api/agent/leads` with raw CSV or JSON rows.
-3. **Create Campaign**: `POST /api/agent/campaigns` (or `/campaigns` UI) linking a Client Category + Template Folder.
-4. **Send**: Use `POST /api/agent/mailbox` (1:1) or `POST /api/agent/dispatch` (batch) with `auto_follow_up: true`, then `record_dispatch` to update campaign stats & `campaign_enrollments`.
-5. **Follow-Up / Reply**: Run `POST /api/agent/followups` (`process_due`), or `mark_replied` to stop follow-ups immediately.
+1. **Verify Sending Accounts**: `POST /api/agent/accounts` (`sync_resend`) or manage warm-up limits at `/accounts`.
+2. **Create Angle**: `POST /api/agent/templates` with folder name + 3 touches.
+3. **Normalize & Load Leads**: `POST /api/agent/leads` with raw CSV or JSON rows.
+4. **Create Campaign**: `POST /api/agent/campaigns` (or `/campaigns` UI) linking a Client Category + Template Folder + Sending Account.
+5. **Send**: Use `POST /api/agent/mailbox` (1:1) or `POST /api/agent/dispatch` (batch) with `auto_follow_up: true`, then `record_dispatch` to update campaign stats & `campaign_enrollments`.
+6. **Follow-Up / Reply**: Run `POST /api/agent/followups` (`process_due`), or `mark_replied` to stop follow-ups immediately.
+7. **Monitor**: Inspect live cross-module charts at `/overview` or `GET /api/agent/stats`.

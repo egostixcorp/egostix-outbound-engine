@@ -459,6 +459,57 @@ export default function SettingsView() {
             onChange={(checked) => void savePartial({ defaultMailboxPreview: checked })}
           />
         </div>
+
+        {/* Universal Campaigns, Accounts & Overview Controls */}
+        <div className="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-xs space-y-3">
+          <div className="flex items-center gap-2 border-b border-[#f1f5f9] pb-2">
+            <Sliders className="w-4 h-4 text-[#0f172a]" />
+            <h2 className="text-sm font-bold text-[#0f172a]">
+              Campaigns, Accounts &amp; Overview
+            </h2>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-[#334155]">
+              Default Overview Time Range
+            </label>
+            <select
+              aria-label="Default Overview Time Range"
+              value={settings.defaultOverviewRange || '30d'}
+              onChange={(e) =>
+                void savePartial({
+                  defaultOverviewRange: e.target.value as '7d' | '30d' | 'all',
+                })
+              }
+              className="w-full h-8 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-2 text-xs font-medium text-[#0f172a]"
+            >
+              <option value="7d">Last 7 Days</option>
+              <option value="30d">Last 30 Days</option>
+              <option value="all">All Time</option>
+            </select>
+          </div>
+
+          <ToggleRow
+            label="Enforce Account Warm-Up Daily Limits"
+            description="Prevent campaigns and dispatches from exceeding each sending account's daily warm-up cap."
+            checked={settings.enforceWarmupLimits ?? true}
+            onChange={(checked) => void savePartial({ enforceWarmupLimits: checked })}
+          />
+
+          <ToggleRow
+            label="Auto-Sync Resend Verified Domains"
+            description="Automatically verify active Resend domains when loading Sending Accounts."
+            checked={settings.autoSyncResendDomains ?? true}
+            onChange={(checked) => void savePartial({ autoSyncResendDomains: checked })}
+          />
+
+          <ToggleRow
+            label="Default Auto Follow-up on New Campaigns"
+            description="Pre-enable Day 3 & Day 7 follow-ups when creating a new email campaign."
+            checked={settings.defaultCampaignAutoFollowUp ?? true}
+            onChange={(checked) => void savePartial({ defaultCampaignAutoFollowUp: checked })}
+          />
+        </div>
       </div>
     </div>
   );

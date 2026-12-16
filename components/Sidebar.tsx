@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -17,8 +17,11 @@ import {
   Compass,
   LayoutGrid,
   Megaphone,
+  ShieldCheck,
+  FolderKanban,
+  Flame,
 } from 'lucide-react';
-import { BrandId } from '@/lib/types';
+import { BrandId, SendingAccount } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
 import { getBrandConfig, sanitizeEmailPrefix } from '@/lib/brands';
 import BrandIcon from '@/components/BrandIcon';
@@ -61,6 +64,29 @@ export default function Sidebar({
   const pathname = usePathname() || '/';
   const brandConfig = getBrandConfig(activeBrand);
   const effectivePrefix = sanitizeEmailPrefix(customPrefix, selectedSender.id);
+  const [accounts, setAccounts] = useState<SendingAccount[]>([]);
+
+  useEffect(() => {
+    fetch('/api/agent/accounts')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.ok && Array.isArray(d.accounts)) {
+          setAccounts(d.accounts);
+        }
+      })
+      .catch(() => {});
+  }, [pathname]);
+
+  const verifiedBrandAccounts = accounts.filter(
+    (a) => a.isVerified && a.status !== 'paused' && a.brandId === activeBrand
+  );
+  const verifiedAllAccounts = accounts.filter(
+    (a) => a.isVerified && a.status !== 'paused'
+  );
+  const activeList =
+    verifiedBrandAccounts.length > 0 ? verifiedBrandAccounts : verifiedAllAccounts;
+  const primaryAccount = activeList[0] || null;
+  const extraCount = Math.max(0, activeList.length - 1);
 
   // Ordered per user workflow: Overview -> Direct Mailbox -> Pipeline (+ Kanban) -> Templates -> Analytics -> Settings
   const navItems: {
@@ -72,7 +98,7 @@ export default function Sidebar({
   }[] = [
       {
         href: '/overview',
-        label: 'Overview & Guide',
+        label: 'Overview',
         icon: Compass,
       },
       {
@@ -119,9 +145,14 @@ export default function Sidebar({
         icon: Megaphone,
       },
       {
+        href: '/accounts',
+        label: 'Accounts',
+        icon: Mail,
+      },
+      {
         href: '/templates',
         label: 'Sequence Templates',
-        icon: Mail,
+        icon: FolderKanban,
       },
       {
         href: '/analytics',
@@ -309,81 +340,49 @@ export default function Sidebar({
               </div>
             </div>
 
-            {/* Sender Profile + Editable @ Prefix */}
-            <div className="p-2.5 bg-white space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-[#64748b] uppercase tracking-wider flex items-center gap-1">
-                  <UserCheck className="w-3 h-3 text-[#2563eb]" /> Sender Profile
-                </span>
-                <span className="text-[10px] font-mono text-[#2563eb] font-semibold">
-                  {selectedSender.name}
-                </span>
-              </div>
-
-              {/* Arun Roy / Titas Toggle */}
-              <div className="grid grid-cols-2 gap-1 bg-[#f1f5f9] p-0.5 rounded-lg border border-[#e2e8f0]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedSenderId('arun');
-                    if (customPrefix === 'titas') setCustomPrefix('arun');
-                  }}
-                  className={`py-1 px-2 rounded text-[11px] font-medium transition-colors duration-150 ${selectedSender.id === 'arun'
-                    ? 'bg-white text-[#0f172a] font-bold shadow-xs'
-                    : 'text-[#64748b] hover:text-[#0f172a]'
-                    }`}
-                >
-                  Arun Roy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedSenderId('titas');
-                    if (customPrefix === 'arun') setCustomPrefix('titas');
-                  }}
-                  className={`py-1 px-2 rounded text-[11px] font-medium transition-colors duration-150 ${selectedSender.id === 'titas'
-                    ? 'bg-white text-[#0f172a] font-bold shadow-xs'
-                    : 'text-[#64748b] hover:text-[#0f172a]'
-                    }`}
-                >
-                  Titas
-                </button>
-              </div>
-
-              {/* Editable @ Prefix + Fixed Outreach Domain */}
-              <div className="space-y-1">
-                <div className="flex items-center border border-[#cbd5e1] rounded-md bg-[#f8fafc] focus-within:border-[#2563eb] focus-within:bg-white transition-colors overflow-hidden">
-                  <input
-                    type="text"
-                    value={customPrefix}
-                    onChange={(e) => setCustomPrefix(e.target.value.replace(/[@\s]/g, '').toLowerCase())}
-                    placeholder={selectedSender.id}
-                    aria-label="Custom email prefix"
-                    className="w-[78px] min-w-0 px-2 py-1 text-[11px] font-mono font-semibold text-[#0f172a] bg-transparent focus:outline-none"
-                  />
-                  <span className="text-[10px] font-mono text-[#64748b] pr-2 truncate flex items-center gap-0.5 select-all">
-                    <AtSign className="w-2.5 h-2.5 shrink-0 text-[#94a3b8]" />
-                    {brandConfig.subdomain}
+            {/* Live Active Sending Account Card */}
+            <div className="p-2.5 bg-white">
+              <Link
+                href="/accounts"
+                onClick={() => onCloseMobile?.()}
+                className="block rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-2.5 hover:border-[#cbd5e1] hover:bg-slate-100/70 transition-colors"
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-[#64748b] flex items-center gap-1.5">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        primaryAccount ? 'bg-emerald-500' : 'bg-amber-500'
+                      }`}
+                    />
+                    Active Inbox
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#2563eb]">
+                    Manage →
                   </span>
                 </div>
 
-                {/* Quick Prefix Chips */}
-                <div className="flex items-center gap-1 flex-wrap">
-                  {PRESET_PREFIXES.map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setCustomPrefix(p)}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono transition-colors ${effectivePrefix === p
-                        ? 'bg-[#0f172a] text-white font-semibold'
-                        : 'bg-[#f1f5f9] text-[#64748b] hover:bg-[#e2e8f0] hover:text-[#0f172a]'
-                        }`}
-                    >
-                      {p}@
-                    </button>
-                  ))}
-                </div>
-              </div>
+                {primaryAccount ? (
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[11px] font-semibold text-[#0f172a] truncate">
+                      {primaryAccount.email}
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-[#475569]">
+                      <span className="inline-flex items-center gap-1 font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
+                        <Flame className="w-2.5 h-2.5 text-amber-500" />
+                        {primaryAccount.warmupScore}% warm
+                      </span>
+                      <span className="font-mono text-[#64748b]">
+                        {primaryAccount.sentToday}/{primaryAccount.dailyLimit}
+                        {extraCount > 0 ? ` · +${extraCount}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-amber-700 font-medium">
+                    No verified inbox · Setup →
+                  </div>
+                )}
+              </Link>
             </div>
           </>
         )}

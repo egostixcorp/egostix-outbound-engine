@@ -21,7 +21,26 @@ export interface LeadActivity {
   timestamp: string;
 }
 
-export type ActiveView = 'pipeline' | 'campaigns' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
+export type ActiveView = 'pipeline' | 'campaigns' | 'accounts' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
+
+export type AccountProvider = 'resend' | 'google' | 'microsoft';
+export type AccountStatus = 'warming' | 'active' | 'paused';
+
+export interface SendingAccount {
+  id: string;
+  label: string;
+  email: string;
+  provider: AccountProvider;
+  brandId: BrandId;
+  domain: string;
+  status: AccountStatus;
+  warmupScore: number;
+  dailyLimit: number;
+  sentToday: number;
+  isVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type CampaignStatus = 'draft' | 'active' | 'paused' | 'completed';
 
@@ -82,6 +101,10 @@ export interface AppSettings {
   defaultPipelineView: 'excel' | 'pipeline' | 'kanban';
   defaultMailboxPreview: boolean;
   defaultTemplatePreview: 'text' | 'html';
+  enforceWarmupLimits?: boolean;
+  autoSyncResendDomains?: boolean;
+  defaultOverviewRange?: '7d' | '30d' | 'all';
+  defaultCampaignAutoFollowUp?: boolean;
   updatedAt?: string;
 }
 
@@ -97,6 +120,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultPipelineView: 'excel',
   defaultMailboxPreview: true,
   defaultTemplatePreview: 'text',
+  enforceWarmupLimits: true,
+  autoSyncResendDomains: true,
+  defaultOverviewRange: '30d',
+  defaultCampaignAutoFollowUp: true,
 };
 
 export interface DirectEmailMessage {

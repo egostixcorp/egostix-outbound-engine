@@ -17,7 +17,7 @@ import {
   Pencil,
   Plus,
 } from 'lucide-react';
-import { Lead, DirectEmailMessage, BrandId, FollowUpJob } from '@/lib/types';
+import { Lead, DirectEmailMessage, BrandId, FollowUpJob, SendingAccount } from '@/lib/types';
 import type { InboundEmailMessage } from '@/lib/inbound-store';
 import {
   SequenceTemplateItem,
@@ -108,11 +108,31 @@ export default function DirectMailboxView({
     setAutoFollowUp(settings.autoFollowUpEnabled);
   }, [settings.defaultSandboxMode, settings.defaultMailboxPreview, settings.autoFollowUpEnabled]);
 
+  const [verifiedAccounts, setVerifiedAccounts] = useState<SendingAccount[]>([]);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>('');
+
+  useEffect(() => {
+    fetch('/api/agent/accounts')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.ok && Array.isArray(d.accounts)) {
+          setVerifiedAccounts(
+            d.accounts.filter((a: SendingAccount) => a.isVerified && a.status !== 'paused')
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const selectedAccount = verifiedAccounts.find((a) => a.id === selectedAccountId) || verifiedAccounts[0];
+
   const brandConfig = getBrandConfig(activeBrand);
   const customFrom = buildCustomFromAddress(activeBrand, selectedSender.name, customPrefix);
   const activeFromEmail = useSandboxFrom
     ? 'Egostix Test <onboarding@resend.dev>'
-    : customFrom.formatted;
+    : selectedAccount
+      ? `${selectedSender.name} <${selectedAccount.email}>`
+      : customFrom.formatted;
   const activeReplyTo = brandConfig.senders[selectedSender.id]?.replyTo || selectedSender.replyToEmail;
 
   const templateList: SequenceTemplateItem[] = Object.values(templates);
@@ -534,9 +554,23 @@ export default function DirectMailboxView({
                   <div className="flex items-center border-b border-slate-100 pb-2 gap-2">
                     <span className="w-14 text-[#64748b] font-medium shrink-0">From:</span>
                     <div className="flex-1 flex items-center justify-between gap-2 min-w-0">
-                      <span className="font-mono text-[11px] font-semibold text-[#0f172a] truncate">
-                        {activeFromEmail}
-                      </span>
+                      {!useSandboxFrom && verifiedAccounts.length > 0 ? (
+                        <select
+                          value={selectedAccount?.id || ''}
+                          onChange={(e) => setSelectedAccountId(e.target.value)}
+                          className="h-7 rounded border border-[#e2e8f0] bg-white px-2 font-mono text-[11px] font-semibold text-[#0f172a] max-w-[280px] truncate"
+                        >
+                          {verifiedAccounts.map((acc) => (
+                            <option key={acc.id} value={acc.id}>
+                              {acc.email} ({acc.warmupScore}% warm)
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="font-mono text-[11px] font-semibold text-[#0f172a] truncate">
+                          {activeFromEmail}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => setUseSandboxFrom(!useSandboxFrom)}
