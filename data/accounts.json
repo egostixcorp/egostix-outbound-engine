@@ -1,5 +1,6 @@
 [
   {
+    "id": "1a7fb190-2b04-4c3f-8e84-73a2bd0dddce",
     "label": "Titas — Egostix Outreach",
     "email": "titas@outreach.egostix.com",
     "provider": "resend",
@@ -10,11 +11,11 @@
     "dailyLimit": 75,
     "sentToday": 0,
     "isVerified": true,
-    "id": "1a7fb190-2b04-4c3f-8e84-73a2bd0dddce",
-    "createdAt": "2026-12-13T15:16:54.477Z",
-    "updatedAt": "2026-12-13T15:31:01.382Z"
+    "createdAt": "2026-12-13T15:16:54.477+00:00",
+    "updatedAt": "2026-12-16T07:11:18.751856+00:00"
   },
   {
+    "id": "5259e12a-61a9-42de-87ec-efe92057a4f0",
     "label": "Arun — Egostix Outreach",
     "email": "arun@outreach.egostix.com",
     "provider": "resend",
@@ -25,8 +26,7 @@
     "dailyLimit": 35,
     "sentToday": 0,
     "isVerified": true,
-    "id": "5259e12a-61a9-42de-87ec-efe92057a4f0",
-    "createdAt": "2026-12-13T15:16:54.477Z",
-    "updatedAt": "2026-12-13T15:31:01.382Z"
+    "createdAt": "2026-12-13T15:16:54.477+00:00",
+    "updatedAt": "2026-12-16T07:11:18.751856+00:00"
   }
 ]

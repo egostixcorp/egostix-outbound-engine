@@ -80,9 +80,22 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
       }
 
       if ((tmplJson.ok || tmplJson.success) && tmplJson.templates && loadedCampaign) {
-        const allTmpls = Object.values(tmplJson.templates) as SequenceTouch[];
+        const allTmpls = Object.values(tmplJson.templates) as (SequenceTouch & { folderName?: string })[];
+        const matchingFolder = Array.isArray(tmplJson.folders)
+          ? tmplJson.folders.find(
+              (f: any) =>
+                f.id === loadedCampaign.folderId ||
+                (loadedCampaign.folderName && f.name === loadedCampaign.folderName)
+            )
+          : null;
+        const targetFolderId = matchingFolder?.id || loadedCampaign.folderId;
         const matchingTouches = allTmpls
-          .filter((t) => t.folderId === loadedCampaign.folderId)
+          .filter(
+            (t) =>
+              t.folderId === targetFolderId ||
+              t.folderId === loadedCampaign.folderId ||
+              (loadedCampaign.folderName && t.folderName === loadedCampaign.folderName)
+          )
           .sort((a, b) => a.touchStage - b.touchStage);
         setTouches(matchingTouches);
       }

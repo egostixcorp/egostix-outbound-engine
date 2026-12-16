@@ -22,9 +22,11 @@ import {
 import BrandIcon from '@/components/BrandIcon';
 import { AccountStatus, SendingAccount } from '@/lib/types';
 import CreateAccountDialog from './CreateAccountDialog';
+import SupabaseSyncModal from '@/components/SupabaseSyncModal';
 import {
   AlertTriangle,
   CheckCircle2,
+  CloudUpload,
   Flame,
   Pause,
   Play,
@@ -54,6 +56,7 @@ export default function AccountsView() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const loadAccounts = useCallback(async () => {
@@ -173,6 +176,10 @@ export default function AccountsView() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setSyncModalOpen(true)}>
+            <CloudUpload className="h-3.5 w-3.5 mr-1.5" />
+            Sync to Supabase
+          </Button>
           <Button variant="outline" onClick={handleSyncResend} disabled={syncing}>
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${syncing ? 'animate-spin' : ''}`} />
             {syncing ? 'Syncing...' : 'Sync Resend'}
@@ -372,6 +379,12 @@ export default function AccountsView() {
         onOpenChange={setCreateOpen}
         verifiedDomains={verifiedDomains}
         onCreated={loadAccounts}
+      />
+
+      <SupabaseSyncModal
+        open={syncModalOpen}
+        onOpenChange={setSyncModalOpen}
+        onCompleted={loadAccounts}
       />
     </div>
   );

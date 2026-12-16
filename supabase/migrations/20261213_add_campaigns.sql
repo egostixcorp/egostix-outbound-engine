@@ -51,4 +51,15 @@ create index if not exists idx_campaign_enrollments_campaign
 grant all on table public.campaigns to authenticated, service_role;
 grant all on table public.campaign_enrollments to authenticated, service_role;
 
+alter table public.campaigns enable row level security;
+alter table public.campaign_enrollments enable row level security;
+
+drop policy if exists "Team shared access campaigns" on public.campaigns;
+create policy "Team shared access campaigns" on public.campaigns
+  for all to authenticated using (true) with check (true);
+
+drop policy if exists "Team shared access campaign_enrollments" on public.campaign_enrollments;
+create policy "Team shared access campaign_enrollments" on public.campaign_enrollments
+  for all to authenticated using (true) with check (true);
+
 NOTIFY pgrst, 'reload schema';

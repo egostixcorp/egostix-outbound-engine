@@ -27,4 +27,10 @@ create index if not exists idx_sending_accounts_brand_status
 
 grant all on table public.sending_accounts to authenticated, service_role;
 
+alter table public.sending_accounts enable row level security;
+
+drop policy if exists "Team shared access sending_accounts" on public.sending_accounts;
+create policy "Team shared access sending_accounts" on public.sending_accounts
+  for all to authenticated using (true) with check (true);
+
 NOTIFY pgrst, 'reload schema';

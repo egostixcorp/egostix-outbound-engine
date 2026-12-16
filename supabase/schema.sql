@@ -299,5 +299,21 @@ create index if not exists idx_sending_accounts_brand_status
 
 grant all on table public.sending_accounts to authenticated, service_role;
 
+alter table public.campaigns enable row level security;
+alter table public.campaign_enrollments enable row level security;
+alter table public.sending_accounts enable row level security;
+
+drop policy if exists "Team shared access campaigns" on public.campaigns;
+create policy "Team shared access campaigns" on public.campaigns
+  for all to authenticated using (true) with check (true);
+
+drop policy if exists "Team shared access campaign_enrollments" on public.campaign_enrollments;
+create policy "Team shared access campaign_enrollments" on public.campaign_enrollments
+  for all to authenticated using (true) with check (true);
+
+drop policy if exists "Team shared access sending_accounts" on public.sending_accounts;
+create policy "Team shared access sending_accounts" on public.sending_accounts
+  for all to authenticated using (true) with check (true);
+
 -- Refresh PostgREST schema cache so new tables are immediately visible
 NOTIFY pgrst, 'reload schema';
