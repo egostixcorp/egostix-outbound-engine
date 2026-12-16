@@ -21,7 +21,7 @@ export interface LeadActivity {
   timestamp: string;
 }
 
-export type ActiveView = 'pipeline' | 'campaigns' | 'accounts' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
+export type ActiveView = 'pipeline' | 'campaigns' | 'accounts' | 'kpi' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
 
 export type AccountProvider = 'resend' | 'google' | 'microsoft';
 export type AccountStatus = 'warming' | 'active' | 'paused';

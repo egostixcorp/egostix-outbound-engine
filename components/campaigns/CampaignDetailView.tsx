@@ -54,6 +54,7 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [touches, setTouches] = useState<SequenceTouch[]>([]);
+  const [sentByEmail, setSentByEmail] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [dispatching, setDispatching] = useState(false);
   const [dispatchMsg, setDispatchMsg] = useState<string | null>(null);
@@ -62,15 +63,33 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
   const loadDetail = useCallback(async () => {
     setLoading(true);
     try {
-      const [campRes, leadsRes, tmplRes] = await Promise.all([
+      const [campRes, leadsRes, tmplRes, histRes] = await Promise.all([
         fetch(`/api/agent/campaigns?id=${encodeURIComponent(campaignId)}`),
         fetch('/api/leads'),
         fetch('/api/agent/templates'),
+        fetch('/api/mail/history'),
       ]);
 
       const campJson = await campRes.json();
       const leadsJson = await leadsRes.json();
       const tmplJson = await tmplRes.json();
+      const histJson = await histRes.json().catch(() => ({}));
+
+      const map: Record<string, string> = {};
+      const msgs = Array.isArray(histJson.messages)
+        ? histJson.messages
+        : Array.isArray(histJson.history)
+        ? histJson.history
+        : [];
+      for (const m of msgs) {
+        const toList = Array.isArray(m.to) ? m.to : [String(m.to || '')];
+        for (const t of toList) {
+          if (t && m.from && !map[t.toLowerCase()]) {
+            map[t.toLowerCase()] = String(m.from);
+          }
+        }
+      }
+      setSentByEmail(map);
 
       const loadedCampaign: Campaign | null = campJson.ok ? campJson.campaign : null;
       setCampaign(loadedCampaign);
@@ -443,20 +462,34 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
                               Skipped (No Email)
                             </Badge>
                           ) : lead.status === 'replied' ? (
-                            <Badge
-                              variant="outline"
-                              className="bg-emerald-50 text-emerald-700 border-emerald-200"
-                            >
-                              <CheckCircle2 className="h-3 w-3 mr-1" />
-                              Replied
-                            </Badge>
+                            <div className="space-y-0.5">
+                              <Badge
+                                variant="outline"
+                                className="bg-emerald-50 text-emerald-700 border-emerald-200"
+                              >
+                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                Replied
+                              </Badge>
+                              {sentByEmail[lead.email.toLowerCase()] && (
+                                <div className="text-[10px] font-mono text-[#64748b] truncate max-w-[180px]">
+                                  via {sentByEmail[lead.email.toLowerCase()]}
+                                </div>
+                              )}
+                            </div>
                           ) : lead.status === 'sent' ? (
-                            <Badge
-                              variant="outline"
-                              className="bg-blue-50 text-blue-700 border-blue-200"
-                            >
-                              Sent
-                            </Badge>
+                            <div className="space-y-0.5">
+                              <Badge
+                                variant="outline"
+                                className="bg-blue-50 text-blue-700 border-blue-200"
+                              >
+                                Sent
+                              </Badge>
+                              {sentByEmail[lead.email.toLowerCase()] && (
+                                <div className="text-[10px] font-mono text-[#64748b] truncate max-w-[180px]">
+                                  via {sentByEmail[lead.email.toLowerCase()]}
+                                </div>
+                              )}
+                            </div>
                           ) : (
                             <Badge variant="outline" className="bg-slate-50 text-slate-700">
                               Ready to Send

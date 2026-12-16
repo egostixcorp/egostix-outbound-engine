@@ -253,15 +253,17 @@ export default function PipelineDataTable({
   const sheetTabs = useMemo(() => {
     const names = new Set<string>();
     for (const l of leads) {
-      if (l.sheetName) names.add(l.sheetName);
+      const cat = (l.sheetName || l.rawCategory || '').trim();
+      if (cat) names.add(cat);
     }
-    return Array.from(names);
+    return Array.from(names).sort();
   }, [leads]);
 
   const scopedLeads = useMemo(() => {
     return leads.filter((l) => {
       if (activeBatch !== 'ALL' && l.importBatchId !== activeBatch) return false;
-      if (activeSheet !== 'ALL' && l.sheetName !== activeSheet) return false;
+      const cat = (l.sheetName || l.rawCategory || '').trim();
+      if (activeSheet !== 'ALL' && cat !== activeSheet) return false;
       if (channelFilter !== 'ALL') {
         const ch = l.contactChannel || (l.email ? 'email_ready' : 'social_dm_only');
         if (ch !== channelFilter) return false;
@@ -665,7 +667,7 @@ export default function PipelineDataTable({
               <option value="ALL">All Leads ({leads.length})</option>
               {sheetTabs.map((sheet) => (
                 <option key={sheet} value={sheet}>
-                  {sheet} ({leads.filter((l) => l.sheetName === sheet).length})
+                  {sheet} ({leads.filter((l) => (l.sheetName || l.rawCategory || '').trim() === sheet).length})
                 </option>
               ))}
             </select>

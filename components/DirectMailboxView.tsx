@@ -783,6 +783,37 @@ export default function DirectMailboxView({
                     </div>
                   </div>
 
+                  {/* Already Sent via Account Warning */}
+                  {(() => {
+                    const targets = [...recipients, recipientInput.trim()]
+                      .map((e) => e.toLowerCase())
+                      .filter((e) => e.includes('@'));
+                    const priorSends = targets
+                      .map((target) => {
+                        const match = sentHistory.find((m) =>
+                          m.to.some((t) => t.toLowerCase() === target)
+                        );
+                        return match ? { target, match } : null;
+                      })
+                      .filter(Boolean) as Array<{ target: string; match: DirectEmailMessage }>;
+
+                    if (priorSends.length === 0) return null;
+                    return (
+                      <div className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 space-y-0.5">
+                        {priorSends.map(({ target, match }) => (
+                          <div key={target} className="flex items-center gap-1.5">
+                            <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            <span>
+                              Already sent to <strong className="font-mono">{target}</strong> via{' '}
+                              <strong className="font-mono">{match.from}</strong> on{' '}
+                              {new Date(match.sentAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
                   {showCc && (
                     <div className="flex items-center border-b border-slate-100 pb-2 gap-2">
                       <span className="w-14 text-[#64748b] font-medium shrink-0">Cc:</span>

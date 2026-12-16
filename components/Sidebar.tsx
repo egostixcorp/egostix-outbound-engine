@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   FolderKanban,
   Flame,
+  Target,
 } from 'lucide-react';
 import { BrandId, SendingAccount } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
@@ -100,6 +101,12 @@ export default function Sidebar({
         href: '/overview',
         label: 'Overview',
         icon: Compass,
+      },
+      {
+        href: '/kpi',
+        label: 'KPI',
+        icon: Target,
+        isSubItem: true,
       },
       {
         href: '/',

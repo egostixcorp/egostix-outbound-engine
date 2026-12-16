@@ -9,15 +9,19 @@ import { useOutbound } from '@/components/OutboundProvider';
 import Sidebar from '@/components/Sidebar';
 import BrandIcon from '@/components/BrandIcon';
 import AgentStatusBadge from '@/components/AgentStatusBadge';
+import { KpiProvider } from '@/components/KpiProvider';
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/overview': 'Engine Overview & Guide',
+  '/overview': 'Overview Analytics',
+  '/kpi': 'KPI & Founder Guard',
   '/': 'Direct Mailbox',
   '/mailbox/inbox': 'Direct Mailbox · Inbox',
   '/mailbox/sent': 'Direct Mailbox · Sent',
   '/mailbox/followups': 'Direct Mailbox · Auto Follow-ups',
   '/pipeline': 'Pipeline & Leads',
   '/pipeline/kanban': 'Pipeline Kanban Board',
+  '/campaigns': 'Email Campaigns',
+  '/accounts': 'Sending Accounts & Warm-Up',
   '/normalizer': 'Data Normalizer',
   '/templates': 'Sequence Templates',
   '/analytics': 'Analytics & Quota',
@@ -194,7 +198,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5">{children}</main>
+        <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5">
+          <KpiProvider>{children}</KpiProvider>
+        </main>
       </div>
     </div>
   );
