@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getSettings, updateSettings } from '@/lib/settings-store';
+import {
+  getSettingsWithSupabaseSync,
+  updateSettingsWithSupabaseSync,
+} from '@/lib/settings-store';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { isMockKey } from '@/lib/resend';
 
@@ -13,8 +16,10 @@ export async function GET() {
     }
   }
 
+  const settings = await getSettingsWithSupabaseSync();
+
   return NextResponse.json({
-    settings: getSettings(),
+    settings,
     environment: {
       supabaseConfigured: isSupabaseConfigured(),
       resendConnected: !isMockKey,
@@ -26,7 +31,7 @@ export async function GET() {
 export async function PATCH(request: Request) {
   try {
     const body = await request.json();
-    const updated = updateSettings(body || {});
+    const updated = await updateSettingsWithSupabaseSync(body || {});
     return NextResponse.json({ success: true, settings: updated });
   } catch (error: any) {
     return NextResponse.json(

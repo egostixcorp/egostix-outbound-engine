@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { ensureUuid, resolveSupabaseForSync } from './supabase-sync';
+import { getSettings, toDbSettingsRow } from './settings-store';
 
 export type SyncTableKey =
   | 'campaign_folders'
@@ -10,7 +11,8 @@ export type SyncTableKey =
   | 'campaign_enrollments'
   | 'sending_accounts'
   | 'sent_messages'
-  | 'follow_up_jobs';
+  | 'follow_up_jobs'
+  | 'app_settings';
 
 export interface SyncStepDefinition {
   key: SyncTableKey;
@@ -28,6 +30,7 @@ export const SYNC_STEPS: SyncStepDefinition[] = [
   { key: 'sending_accounts', label: 'Sending Accounts', file: 'accounts.json', table: 'sending_accounts' },
   { key: 'sent_messages', label: 'Sent History', file: 'sent-history.json', table: 'sent_messages' },
   { key: 'follow_up_jobs', label: 'Follow-Up Queue', file: 'followups.json', table: 'follow_up_jobs' },
+  { key: 'app_settings', label: 'Workspace Settings', file: 'settings.json', table: 'app_settings' },
 ];
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -51,9 +54,14 @@ export async function getLocalCounts(): Promise<Record<SyncTableKey, number>> {
     sending_accounts: 0,
     sent_messages: 0,
     follow_up_jobs: 0,
+    app_settings: 0,
   };
 
   for (const step of SYNC_STEPS) {
+    if (step.key === 'app_settings') {
+      counts.app_settings = 1;
+      continue;
+    }
     const data = await readJsonArrayOrObject(step.file);
     if (Array.isArray(data)) counts[step.key] = data.length;
     else if (data && typeof data === 'object') counts[step.key] = Object.keys(data).length;
@@ -76,6 +84,7 @@ export async function auditSupabaseCounts(): Promise<{
     sending_accounts: null,
     sent_messages: null,
     follow_up_jobs: null,
+    app_settings: null,
   };
 
   const { client } = await resolveSupabaseForSync();
@@ -313,6 +322,15 @@ export async function syncSingleTableToSupabase(key: SyncTableKey): Promise<{
       const { error } = await client.from('sent_messages').upsert(rows, { onConflict: 'id' });
       if (error) return { ok: false, key, uploaded: 0, error: error.message };
       return { ok: true, key, uploaded: rows.length };
+    }
+
+    if (key === 'app_settings') {
+      const row = toDbSettingsRow(getSettings());
+      const { error } = await client
+        .from('app_settings')
+        .upsert(row, { onConflict: 'id' });
+      if (error) return { ok: false, key, uploaded: 0, error: error.message };
+      return { ok: true, key, uploaded: 1 };
     }
 
     if (key === 'follow_up_jobs' && Array.isArray(raw)) {

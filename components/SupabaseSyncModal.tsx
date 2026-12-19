@@ -38,6 +38,7 @@ const INITIAL_STEPS: SyncStepItem[] = [
   { key: 'sending_accounts', label: 'Sending Accounts', file: 'accounts.json', table: 'sending_accounts', status: 'pending' },
   { key: 'sent_messages', label: 'Sent History', file: 'sent-history.json', table: 'sent_messages', status: 'pending' },
   { key: 'follow_up_jobs', label: 'Follow-Up Queue', file: 'followups.json', table: 'follow_up_jobs', status: 'pending' },
+  { key: 'app_settings', label: 'Workspace Settings', file: 'settings.json', table: 'app_settings', status: 'pending' },
 ];
 
 interface SupabaseSyncModalProps {
