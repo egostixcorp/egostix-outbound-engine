@@ -506,7 +506,7 @@ export default function CreateAccountDialog({
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="col-span-2 space-y-1">
                   <label className="text-[11px] font-medium text-[#334155]">
                     SMTP Host

@@ -266,7 +266,8 @@ export default function SyncTableInspectorDialog({
         </div>
 
         {/* Row Comparison Table */}
-        <div className="rounded-lg border border-[#e2e8f0] bg-white overflow-hidden">
+        <div className="rounded-lg border border-[#e2e8f0] bg-white overflow-x-auto">
+          <div className="min-w-[540px]">
           <div className="grid grid-cols-[1.2fr_1fr_1fr_92px] gap-2 px-3 py-2 bg-[#f8fafc] border-b border-[#e2e8f0] text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
             <span>Record</span>
             <span>Local JSON</span>
@@ -318,6 +319,7 @@ export default function SyncTableInspectorDialog({
                 </div>
               ))
             )}
+          </div>
           </div>
         </div>
 

@@ -95,6 +95,7 @@ export default function LeadsMapView() {
   const [googleMapsConfigured, setGoogleMapsConfigured] = useState(false);
   const [usageSummary, setUsageSummary] = useState<GoogleMapsUsageSummary | null>(null);
   const [usageDialogOpen, setUsageDialogOpen] = useState(false);
+  const [mobileRailOpen, setMobileRailOpen] = useState(false);
 
   const [cityQuery, setCityQuery] = useState('Kolkata, India');
   const [geoSuggestions, setGeoSuggestions] = useState<
@@ -469,8 +470,31 @@ export default function LeadsMapView() {
 
   return (
     <div className="w-full h-full flex flex-col lg:flex-row gap-3 min-h-[calc(100vh-5.5rem)]">
+      {/* Mobile / Tablet Collapsible Lead Finder Trigger */}
+      <div className="lg:hidden flex items-center justify-between rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <MapPin className="h-4 w-4 text-[#2563eb] shrink-0" />
+          <span className="text-xs font-bold text-[#0f172a]">Lead Finder</span>
+          <span className="text-[11px] text-[#64748b] truncate">· {cityQuery}</span>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setMobileRailOpen((v) => !v)}
+          className="h-7 text-[11px] px-2.5 shrink-0"
+        >
+          <SlidersHorizontal className="h-3 w-3 mr-1" />
+          {mobileRailOpen ? 'Hide Filters' : 'Filters & Search'}
+        </Button>
+      </div>
+
       {/* LEFT CONTROL RAIL */}
-      <aside className="w-full lg:w-72 shrink-0 rounded-xl border border-[#e2e8f0] bg-white p-3.5 flex flex-col gap-3 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto">
+      <aside
+        className={`${
+          mobileRailOpen ? 'flex' : 'hidden lg:flex'
+        } w-full lg:w-72 shrink-0 rounded-xl border border-[#e2e8f0] bg-white p-3.5 flex-col gap-3 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto`}
+      >
         <div className="shrink-0 flex items-center justify-between border-b border-[#f1f5f9] pb-2.5">
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-[#2563eb]" />
@@ -988,7 +1012,7 @@ export default function LeadsMapView() {
               </Button>
             </div>
 
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-auto">
               <Table>
                 <TableHeader>
                   <TableRow>

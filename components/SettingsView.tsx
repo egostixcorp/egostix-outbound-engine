@@ -218,7 +218,7 @@ export default function SettingsView() {
   ];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-5">
+    <div className="max-w-6xl mx-auto space-y-5">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e2e8f0] pb-4">
         <div>

@@ -17,6 +17,7 @@ export default function PipelineView() {
     setLeads,
     loadingLeads,
     brandFilter,
+    setBrandFilter,
     activeBrand,
     selectedSender,
     customPrefix,
@@ -212,6 +213,32 @@ export default function PipelineView() {
   return (
     <div className="space-y-3">
       {hiddenFileInput}
+      {leads.length > 0 && (
+        <div className="md:hidden flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-[#e2e8f0] text-[11px]">
+          {(
+            [
+              { id: 'ALL', label: `All (${leads.length})` },
+              { id: 'exelth', label: `Exelth (${leads.filter((l) => l.brandId === 'exelth').length})` },
+              { id: 'egostix_media', label: `Media (${leads.filter((l) => l.brandId === 'egostix_media').length})` },
+            ] as const
+          ).map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => setBrandFilter(b.id)}
+              className={`flex-1 py-1 px-2 rounded font-semibold transition-colors ${
+                brandFilter === b.id
+                  ? b.id === 'exelth'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-[#0f172a] text-white'
+                  : 'text-[#475569] hover:bg-slate-50'
+              }`}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {importBanner && (
         <div className="bg-blue-50 border border-blue-200 text-blue-900 px-3.5 py-2 rounded-lg text-xs flex items-center justify-between">

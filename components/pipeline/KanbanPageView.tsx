@@ -74,7 +74,7 @@ function extractSignalTokens(signalGap?: string): string[] {
 }
 
 export default function KanbanPageView() {
-  const { leads, loadingLeads, brandFilter, updateLead, markLeadReplied } = useOutbound();
+  const { leads, loadingLeads, brandFilter, setBrandFilter, updateLead, markLeadReplied } = useOutbound();
 
   const [search, setSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps'>('ALL');
@@ -185,6 +185,32 @@ export default function KanbanPageView() {
 
   return (
     <div className="space-y-4">
+      {leads.length > 0 && (
+        <div className="md:hidden flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-[#e2e8f0] text-[11px]">
+          {(
+            [
+              { id: 'ALL', label: `All (${leads.length})` },
+              { id: 'exelth', label: `Exelth (${leads.filter((l) => l.brandId === 'exelth').length})` },
+              { id: 'egostix_media', label: `Media (${leads.filter((l) => l.brandId === 'egostix_media').length})` },
+            ] as const
+          ).map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => setBrandFilter(b.id)}
+              className={`flex-1 py-1 px-2 rounded font-semibold transition-colors ${
+                brandFilter === b.id
+                  ? b.id === 'exelth'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-[#0f172a] text-white'
+                  : 'text-[#475569] hover:bg-slate-50'
+              }`}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Stage Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {CRM_STAGE_COLUMNS.map((col) => (

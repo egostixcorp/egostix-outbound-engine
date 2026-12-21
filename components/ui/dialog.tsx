@@ -35,7 +35,7 @@ export function DialogContent({
   return (
     <div
       className={cn(
-        'relative rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-xl',
+        'relative rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-xl max-h-[90dvh] overflow-y-auto',
         className
       )}
     >

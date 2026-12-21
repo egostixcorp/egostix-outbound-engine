@@ -959,7 +959,7 @@ export default function PipelineDataTable({
           </div>
 
           {/* Segmented Channel Filter Bar */}
-          <div className="grid grid-cols-3 bg-[#f1f5f9] p-1 rounded-lg border border-[#e2e8f0] text-[11px]">
+          <div className="flex flex-wrap sm:grid sm:grid-cols-3 gap-1 bg-[#f1f5f9] p-1 rounded-lg border border-[#e2e8f0] text-[11px]">
             <button
               type="button"
               onClick={() => setChannelFilter('ALL')}

@@ -227,7 +227,7 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
 
   if (loading) {
     return (
-      <div className="p-6 max-w-7xl mx-auto text-xs text-[#64748b]">
+      <div className="max-w-7xl mx-auto text-xs text-[#64748b]">
         Loading campaign details...
       </div>
     );
@@ -235,7 +235,7 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
 
   if (!campaign) {
     return (
-      <div className="p-6 max-w-7xl mx-auto space-y-4">
+      <div className="max-w-7xl mx-auto space-y-4">
         <Link
           href="/campaigns"
           className="inline-flex items-center gap-1.5 text-xs text-[#475569] hover:text-[#0f172a]"
@@ -261,7 +261,7 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
       : 'All Categories';
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Top Breadcrumb & Header */}
       <div className="space-y-3">
         <Link

@@ -317,7 +317,7 @@ export default function OsmMapCanvas({
       </button>
 
       {/* Floating Bottom-Left Legend Pill */}
-      <div className="absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-2.5 rounded-lg border border-[#e2e8f0] bg-white/95 backdrop-blur-xs px-3 py-1.5 text-[11px] shadow-md">
+      <div className="absolute bottom-3 left-3 z-[400] max-w-[calc(100%-1.5rem)] flex flex-wrap items-center gap-1.5 sm:gap-2.5 rounded-lg border border-[#e2e8f0] bg-white/95 backdrop-blur-xs px-2.5 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-[11px] shadow-md">
         <span className="font-semibold text-[#0f172a] border-r border-[#e2e8f0] pr-2.5">
           {discoveredLeads.length} on map
         </span>

@@ -21,7 +21,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/mailbox/followups': 'Direct Mailbox · Auto Follow-ups',
   '/pipeline': 'Pipeline & Leads',
   '/pipeline/kanban': 'Pipeline Kanban Board',
-  '/leads-map': 'Leads Map (OpenStreetMap)',
+  '/leads-map': 'Leads Map',
   '/campaigns': 'Email Campaigns',
   '/accounts': 'Sending Accounts & Warm-Up',
   '/normalizer': 'Data Normalizer',
@@ -107,7 +107,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <h1 className="text-xs font-bold text-[#0f172a] uppercase tracking-wider truncate">
               {pageTitle}
             </h1>
-            <span className="font-mono tabular-nums text-[11px] text-[#64748b] bg-[#f1f5f9] px-2 py-0.5 rounded border border-[#e2e8f0] shrink-0">
+            <span className="hidden sm:inline-flex font-mono tabular-nums text-[11px] text-[#64748b] bg-[#f1f5f9] px-2 py-0.5 rounded border border-[#e2e8f0] shrink-0">
               {leads.length} Leads
             </span>
           </div>

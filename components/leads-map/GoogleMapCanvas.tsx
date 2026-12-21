@@ -428,7 +428,7 @@ function InnerGoogleMap({
           setDragCurrent(null);
           setDrawMode((v) => !v);
         }}
-        className={`absolute top-3 right-14 z-[400] rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-md transition-colors ${
+        className={`absolute top-12 left-3 sm:top-3 sm:left-auto sm:right-14 z-[400] rounded-lg border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold shadow-md transition-colors ${
           drawMode
             ? activeBrand === 'exelth'
               ? 'bg-emerald-600 border-emerald-700 text-white'
@@ -444,7 +444,7 @@ function InnerGoogleMap({
       </button>
 
       {/* Bottom-Left Pin Legend */}
-      <div className="absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-2.5 rounded-lg border border-[#e2e8f0] bg-white/95 backdrop-blur-xs px-3 py-1.5 text-[11px] shadow-md">
+      <div className="absolute bottom-3 left-3 z-[400] max-w-[calc(100%-1.5rem)] flex flex-wrap items-center gap-1.5 sm:gap-2.5 rounded-lg border border-[#e2e8f0] bg-white/95 backdrop-blur-xs px-2.5 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-[11px] shadow-md">
         <span className="font-semibold text-[#0f172a] border-r border-[#e2e8f0] pr-2.5">
           {discoveredLeads.length} on Google Maps
         </span>

@@ -54,7 +54,7 @@ export default function Sidebar({
   setSelectedSenderId,
   customPrefix,
   setCustomPrefix,
-  isCollapsed,
+  isCollapsed: desktopCollapsed,
   onToggleCollapse,
   leadCount,
   sentCount,
@@ -63,6 +63,7 @@ export default function Sidebar({
   mobileOpen = false,
   onCloseMobile,
 }: SidebarProps) {
+  const isCollapsed = desktopCollapsed && !mobileOpen;
   const pathname = usePathname() || '/';
   const brandConfig = getBrandConfig(activeBrand);
   const effectivePrefix = sanitizeEmailPrefix(customPrefix, selectedSender.id);

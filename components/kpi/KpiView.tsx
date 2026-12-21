@@ -61,7 +61,7 @@ export default function KpiView() {
 
   if (loading && !kpi) {
     return (
-      <div className="p-6 max-w-7xl mx-auto text-xs text-[#64748b]">
+      <div className="max-w-7xl mx-auto text-xs text-[#64748b]">
         Computing live KPIs from Local JSON &amp; Supabase...
       </div>
     );
@@ -108,7 +108,7 @@ export default function KpiView() {
   const collisions = kpi?.collisions || [];
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
