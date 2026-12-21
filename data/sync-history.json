@@ -1,60 +1,60 @@
 {
-  "lastSyncedAt": "2026-12-21T07:16:38.358Z",
+  "lastSyncedAt": "2026-12-21T07:28:32.434Z",
   "tables": {
     "leads": {
-      "lastSyncedAt": "2026-12-21T07:16:32.342Z",
+      "lastSyncedAt": "2026-12-21T07:28:24.211Z",
       "localCount": 39,
       "supabaseCount": 39,
-      "contentHash": "4b2bc63c327c9ab4",
+      "contentHash": "09053e2a4b081c12",
       "uploaded": 39
     },
     "campaigns": {
-      "lastSyncedAt": "2026-12-21T07:16:33.780Z",
+      "lastSyncedAt": "2026-12-21T07:28:25.200Z",
       "localCount": 1,
       "supabaseCount": 1,
-      "contentHash": "cff41f3ecef20737",
+      "contentHash": "432965608f77536c",
       "uploaded": 1
     },
     "campaign_enrollments": {
-      "lastSyncedAt": "2026-12-21T07:16:34.892Z",
+      "lastSyncedAt": "2026-12-21T07:28:26.303Z",
       "localCount": 3,
       "supabaseCount": 3,
-      "contentHash": "1cc089074d7bed4a",
+      "contentHash": "00828b5d80e63e89",
       "uploaded": 3
     },
     "sending_accounts": {
-      "lastSyncedAt": "2026-12-21T07:16:35.831Z",
+      "lastSyncedAt": "2026-12-21T07:28:27.252Z",
       "localCount": 2,
       "supabaseCount": 2,
-      "contentHash": "37481572dc411f44",
+      "contentHash": "a65bc4eca533d1c5",
       "uploaded": 2
     },
     "sent_messages": {
-      "lastSyncedAt": "2026-12-21T07:16:38.358Z",
+      "lastSyncedAt": "2026-12-21T07:28:28.285Z",
       "localCount": 43,
       "supabaseCount": 43,
-      "contentHash": "ceeac0870a769912",
+      "contentHash": "0467d9d10066a5a0",
       "uploaded": 43
     },
     "follow_up_jobs": {
-      "lastSyncedAt": "2026-12-21T07:00:37.287734+00:00",
+      "lastSyncedAt": "2026-12-21T07:28:29.220Z",
       "localCount": 20,
       "supabaseCount": 20,
-      "contentHash": "ad3682307ed9098d",
+      "contentHash": "cd12f5db8985fb63",
       "uploaded": 20
     },
     "map_search_zones": {
-      "lastSyncedAt": "2026-12-19T15:30:29.406+00:00",
+      "lastSyncedAt": "2026-12-21T07:28:30.244Z",
       "localCount": 5,
       "supabaseCount": 5,
-      "contentHash": "6a35e81d1b9f61ab",
+      "contentHash": "30c2f4c2a9e7cf66",
       "uploaded": 5
     },
     "google_maps_usage": {
-      "lastSyncedAt": "2026-12-21T07:00:38.571169+00:00",
+      "lastSyncedAt": "2026-12-21T07:28:31.267Z",
       "localCount": 1,
       "supabaseCount": 1,
-      "contentHash": "94ec69cc07537218",
+      "contentHash": "176615be6e308978",
       "uploaded": 1
     },
     "kpi_events": {
@@ -65,24 +65,24 @@
       "uploaded": 0
     },
     "app_settings": {
-      "lastSyncedAt": "2026-12-21T07:00:39.252024+00:00",
+      "lastSyncedAt": "2026-12-21T07:28:32.434Z",
       "localCount": 1,
       "supabaseCount": 1,
-      "contentHash": "329c8c37f59a7f94",
+      "contentHash": "cafc9a772d9e8c48",
       "uploaded": 1
     },
     "campaign_folders": {
-      "lastSyncedAt": "2026-12-21T07:16:29.905Z",
+      "lastSyncedAt": "2026-12-21T07:28:21.858Z",
       "localCount": 6,
       "supabaseCount": 7,
-      "contentHash": "65b20a10d4c42851",
+      "contentHash": "cbf5074940ac4226",
       "uploaded": 6
     },
     "sequence_templates": {
-      "lastSyncedAt": "2026-12-21T07:16:30.898Z",
+      "lastSyncedAt": "2026-12-21T07:28:22.836Z",
       "localCount": 18,
       "supabaseCount": 19,
-      "contentHash": "4edb4a8fb32e2c03",
+      "contentHash": "256b80252c9ce10f",
       "uploaded": 18
     }
   }
