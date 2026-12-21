@@ -13,5 +13,9 @@
   "defaultPipelineView": "excel",
   "defaultMailboxPreview": true,
   "defaultTemplatePreview": "text",
-  "updatedAt": "2026-12-05T13:11:56.899Z"
+  "enforceWarmupLimits": true,
+  "autoSyncResendDomains": true,
+  "defaultOverviewRange": "30d",
+  "defaultCampaignAutoFollowUp": true,
+  "updatedAt": "2026-12-05T13:11:56.899+00:00"
 }

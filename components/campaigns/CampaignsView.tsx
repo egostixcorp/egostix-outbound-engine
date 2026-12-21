@@ -21,6 +21,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { BrandId, Campaign, CampaignStatus } from '@/lib/types';
+import { useToast } from '@/components/ui/toast';
 import CreateCampaignDialog from './CreateCampaignDialog';
 import {
   Megaphone,
@@ -46,6 +47,7 @@ const STATUS_BADGE: Record<CampaignStatus, { label: string; className: string }>
 
 export default function CampaignsView({ activeBrand = 'egostix_media' }: CampaignsViewProps) {
   const router = useRouter();
+  const toast = useToast();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [folders, setFolders] = useState<Array<{ id: string; name: string; brandId: BrandId; industry?: string }>>([]);
   const [leads, setLeads] = useState<Array<{ id: string; brandId: BrandId; industry: any; email?: string; capitalTier: any; rawCategory?: string; sheetName?: string; status: string }>>([]);
@@ -102,18 +104,22 @@ export default function CampaignsView({ activeBrand = 'egostix_media' }: Campaig
   }, [campaigns]);
 
   const handleAction = async (campaignId: string, action: 'launch' | 'pause' | 'resume') => {
-    await fetch('/api/agent/campaigns', {
+    const res = await fetch('/api/agent/campaigns', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ campaign_id: campaignId, action }),
     });
+    if (res.ok) toast.success(`Campaign ${action}ed`);
+    else toast.error('Action failed', `Could not ${action} campaign.`);
     loadData();
   };
 
   const handleDelete = async (campaignId: string) => {
-    await fetch(`/api/agent/campaigns?id=${encodeURIComponent(campaignId)}`, {
+    const res = await fetch(`/api/agent/campaigns?id=${encodeURIComponent(campaignId)}`, {
       method: 'DELETE',
     });
+    if (res.ok) toast.info('Campaign deleted');
+    else toast.error('Delete failed');
     loadData();
   };
 

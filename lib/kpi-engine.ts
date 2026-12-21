@@ -1,7 +1,6 @@
-import fs from 'fs/promises';
-import path from 'path';
 import crypto from 'crypto';
 import { ensureUuid, resolveSupabaseForSync } from './supabase-sync';
+import { readJsonFileAsync, writeJsonFileAsync } from './storage/file-db';
 import { listCampaigns } from './campaigns-store';
 import { listAccounts } from './accounts-store';
 import { BrandId, Lead } from './types';
@@ -90,23 +89,14 @@ export interface KpiSnapshot {
   storageBackend: 'supabase' | 'local';
 }
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const KPI_EVENTS_FILE = path.join(DATA_DIR, 'kpi-events.json');
+const KPI_EVENTS_FILENAME = 'kpi-events.json';
 
 async function readJsonSafe<T>(filename: string, fallback: T): Promise<T> {
-  try {
-    const raw = await fs.readFile(path.join(DATA_DIR, filename), 'utf-8');
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
+  return readJsonFileAsync(filename, fallback);
 }
 
 async function writeLocalEvents(events: KpiEvent[]): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tmp = `${KPI_EVENTS_FILE}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(events, null, 2), 'utf-8');
-  await fs.rename(tmp, KPI_EVENTS_FILE);
+  await writeJsonFileAsync(KPI_EVENTS_FILENAME, events);
 }
 
 export async function listKpiEvents(): Promise<{

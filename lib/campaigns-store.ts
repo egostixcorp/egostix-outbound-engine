@@ -1,7 +1,6 @@
-import fs from 'fs/promises';
-import path from 'path';
 import crypto from 'crypto';
 import { ensureUuid, resolveSupabaseForSync } from './supabase-sync';
+import { readJsonFileAsync, writeJsonFileAsync } from './storage/file-db';
 import {
   BrandId,
   Campaign,
@@ -10,28 +9,15 @@ import {
   CampaignStatus,
 } from './types';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const CAMPAIGNS_FILE = path.join(DATA_DIR, 'campaigns.json');
-
-async function ensureDataDir(): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-}
+const CAMPAIGNS_FILENAME = 'campaigns.json';
 
 async function readLocalCampaigns(): Promise<Campaign[]> {
-  try {
-    const raw = await fs.readFile(CAMPAIGNS_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = await readJsonFileAsync<Campaign[]>(CAMPAIGNS_FILENAME, []);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 async function writeLocalCampaigns(campaigns: Campaign[]): Promise<void> {
-  await ensureDataDir();
-  const tmpFile = `${CAMPAIGNS_FILE}.tmp`;
-  await fs.writeFile(tmpFile, JSON.stringify(campaigns, null, 2), 'utf-8');
-  await fs.rename(tmpFile, CAMPAIGNS_FILE);
+  await writeJsonFileAsync(CAMPAIGNS_FILENAME, campaigns);
 }
 
 function toDbCampaignRow(c: Campaign) {

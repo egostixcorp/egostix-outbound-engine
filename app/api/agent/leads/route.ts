@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getLeads, addLeads, clearLeads, updateLeadByEmail, updateLeadStatus } from '@/lib/leads-store';
+import {
+  getLeadsSynced,
+  addLeadsSynced,
+  clearLeads,
+  updateLeadByEmail,
+  updateLeadStatus,
+} from '@/lib/leads-store';
 import { parseSpreadsheetBuffer, normalizeRow, convertNormalizedToLeads } from '@/lib/normalizer';
 import { cancelFollowUpsForRecipient } from '@/lib/followup-store';
 import { IndustryCategory } from '@/lib/types';
@@ -19,7 +25,7 @@ export async function GET(request: Request) {
   const industry = searchParams.get('industry') as IndustryCategory | null;
   const status = searchParams.get('status') || 'all';
 
-  let leads = getLeads();
+  let leads = await getLeadsSynced();
 
   if (status !== 'all') {
     leads = leads.filter((l) => l.status === status);
@@ -88,7 +94,7 @@ export async function POST(request: Request) {
       const { results, summary } = parseSpreadsheetBuffer(arrayBuf);
       const valid = results.filter((r) => r.isValid);
       const newLeads = convertNormalizedToLeads(valid);
-      addLeads(newLeads);
+      await addLeadsSynced(newLeads);
 
       return NextResponse.json({
         success: true,
@@ -103,7 +109,7 @@ export async function POST(request: Request) {
       const normalized = body.raw_leads.map(normalizeRow);
       const valid = normalized.filter((r: any) => r.isValid);
       const newLeads = convertNormalizedToLeads(valid);
-      addLeads(newLeads);
+      await addLeadsSynced(newLeads);
 
       return NextResponse.json({
         success: true,

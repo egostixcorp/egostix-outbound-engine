@@ -1,0 +1,15 @@
+{
+  "2026-12": {
+    "monthKey": "2026-12",
+    "placesProCalls": 0,
+    "placesEnterpriseCalls": 2,
+    "mapLoads": 5,
+    "extProOffset": 0,
+    "extEnterpriseOffset": 0,
+    "extMapLoadsOffset": 0,
+    "proCap": 5000,
+    "enterpriseCap": 1000,
+    "mapLoadsCap": 10000,
+    "updatedAt": "2026-12-19T15:58:16.585Z"
+  }
+}

@@ -5,6 +5,7 @@ import { createClient as createServerSupabase } from '@/utils/supabase/server';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { Lead, DirectEmailMessage } from './types';
 import { CampaignFolder, SequenceTemplateItem, getFolderTemplateKey } from './template-store';
+import { inferLeadSource } from './lead-source';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -64,6 +65,13 @@ export async function syncLeadsToSupabase(leads: Lead[]): Promise<void> {
     recommended_offer: l.recommendedOffer || null,
     pitch_angle: l.pitchAngle || null,
     contact_channel: l.contactChannel || (l.email ? 'email_ready' : 'social_dm_only'),
+    lead_source: inferLeadSource(l),
+    google_rating: typeof l.googleRating === 'number' ? l.googleRating : null,
+    google_reviews_count:
+      typeof l.googleReviewsCount === 'number' ? l.googleReviewsCount : null,
+    google_maps_uri: l.googleMapsUri || null,
+    map_lat: typeof l.mapLat === 'number' ? l.mapLat : null,
+    map_lng: typeof l.mapLng === 'number' ? l.mapLng : null,
     import_batch_id: l.importBatchId || null,
     import_file_name: l.importFileName || null,
     imported_at: l.importedAt || null,
@@ -164,6 +172,24 @@ export async function fetchLeadsFromSupabase(): Promise<Lead[] | null> {
     recommendedOffer: row.recommended_offer || undefined,
     pitchAngle: row.pitch_angle || undefined,
     contactChannel: row.contact_channel || (row.email ? 'email_ready' : 'social_dm_only'),
+    leadSource: row.lead_source || inferLeadSource({
+      sourceNotes: row.source_notes,
+      importFileName: row.import_file_name,
+      sheetName: row.raw_category,
+    }),
+    googleRating:
+      row.google_rating !== null && row.google_rating !== undefined
+        ? Number(row.google_rating)
+        : undefined,
+    googleReviewsCount:
+      row.google_reviews_count !== null && row.google_reviews_count !== undefined
+        ? Number(row.google_reviews_count)
+        : undefined,
+    googleMapsUri: row.google_maps_uri || undefined,
+    mapLat:
+      row.map_lat !== null && row.map_lat !== undefined ? Number(row.map_lat) : undefined,
+    mapLng:
+      row.map_lng !== null && row.map_lng !== undefined ? Number(row.map_lng) : undefined,
     importBatchId: row.import_batch_id || undefined,
     importFileName: row.import_file_name || undefined,
     importedAt: row.imported_at || undefined,
@@ -188,7 +214,7 @@ export async function fetchLeadsFromSupabase(): Promise<Lead[] | null> {
 export async function deleteAllLeadsInSupabase(): Promise<void> {
   const { client } = await resolveSupabaseForSync();
   if (!client) return;
-  await client.from('leads').delete().neq('email', '');
+  await client.from('leads').delete().not('id', 'is', null);
 }
 
 export async function syncSentMessageToSupabase(msg: DirectEmailMessage): Promise<void> {

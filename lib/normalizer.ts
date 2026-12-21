@@ -1,6 +1,15 @@
 import * as XLSX from 'xlsx';
-import { NormalizedResult, CapitalTier, IndustryCategory, Lead, BrandId, LeadChannel } from './types';
+import {
+  NormalizedResult,
+  CapitalTier,
+  IndustryCategory,
+  Lead,
+  BrandId,
+  LeadChannel,
+  LeadSourceOrigin,
+} from './types';
 import { detectBrandFromIndustry } from './brands';
+import { inferLeadSource } from './lead-source';
 
 const LEGAL_SUFFIXES_REGEX = /\b(PRIVATE\s+LIMITED|PVT\.?\s*LTD\.?|LLP|LIMITED|LTD|OPC|\(INDIA\)|INDIA)\b/gi;
 const SALUTATIONS_REGEX = /\b(Mr\.?|Mrs\.?|Ms\.?|Dr\.?|Shri|Smt\.?|Prof\.?)\b/gi;
@@ -389,6 +398,7 @@ export interface ImportBatchMeta {
   importBatchId: string;
   importFileName: string;
   importedAt: string;
+  leadSource?: LeadSourceOrigin;
 }
 
 export function convertNormalizedToLeads(
@@ -398,7 +408,18 @@ export function convertNormalizedToLeads(
   const fallbackBatchId = batchMeta?.importBatchId || globalThis.crypto.randomUUID();
   const fallbackImportedAt = batchMeta?.importedAt || new Date().toISOString();
 
-  return normalizedList.map((item) => ({
+  return normalizedList.map((item) => {
+    const importFileName = batchMeta?.importFileName || 'Manual Import';
+    const leadSource: LeadSourceOrigin =
+      batchMeta?.leadSource ||
+      (/\.(xlsx|xls|csv)$/i.test(importFileName) || item.clean.sheetName
+        ? 'excel_csv'
+        : inferLeadSource({
+            sourceNotes: item.clean.sourceNotes,
+            importFileName,
+            sheetName: item.clean.sheetName,
+          }));
+    return {
     id: globalThis.crypto.randomUUID(),
     cin: item.original.cin || '',
     companyName: item.clean.companyName,
@@ -407,8 +428,9 @@ export function convertNormalizedToLeads(
     domain: item.clean.domain,
     sheetName: item.clean.sheetName,
     rawRow: item.clean.rawRow,
+    leadSource,
     importBatchId: fallbackBatchId,
-    importFileName: batchMeta?.importFileName || 'Manual Import',
+    importFileName,
     importedAt: fallbackImportedAt,
     phone: item.clean.phone,
     website: item.clean.website,
@@ -439,5 +461,6 @@ export function convertNormalizedToLeads(
     rawFounderName: item.original.founderName,
     rawEmail: item.original.email,
     rawCapital: String(item.original.capital),
-  }));
+    };
+  });
 }

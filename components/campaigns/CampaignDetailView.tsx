@@ -20,6 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import BrandIcon from '@/components/BrandIcon';
+import { useToast } from '@/components/ui/toast';
 import { Campaign, Lead } from '@/lib/types';
 import {
   ArrowLeft,
@@ -51,6 +52,7 @@ interface CampaignDetailViewProps {
 type LeadTab = 'all' | 'email_ready' | 'no_email' | 'sent' | 'replied';
 
 export default function CampaignDetailView({ campaignId }: CampaignDetailViewProps) {
+  const toast = useToast();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [touches, setTouches] = useState<SequenceTouch[]>([]);
@@ -210,12 +212,14 @@ export default function CampaignDetailView({ campaignId }: CampaignDetailViewPro
           touch_stage: 1,
         }),
       });
-      setDispatchMsg(
-        `Dispatched Touch 1 to ${data.dispatched ?? dispatchedIds.length} email-ready leads.`
-      );
+      const msg = `Dispatched Touch 1 to ${data.dispatched ?? dispatchedIds.length} email-ready leads.`;
+      setDispatchMsg(msg);
+      toast.success('Batch dispatched', msg);
       await loadDetail();
     } catch (err) {
-      setDispatchMsg(err instanceof Error ? err.message : 'Failed to dispatch');
+      const errMsg = err instanceof Error ? err.message : 'Failed to dispatch';
+      setDispatchMsg(errMsg);
+      toast.error('Dispatch failed', errMsg);
     } finally {
       setDispatching(false);
     }

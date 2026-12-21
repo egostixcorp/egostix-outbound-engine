@@ -21,7 +21,66 @@ export interface LeadActivity {
   timestamp: string;
 }
 
-export type ActiveView = 'pipeline' | 'campaigns' | 'accounts' | 'kpi' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
+export type ActiveView = 'pipeline' | 'leads-map' | 'campaigns' | 'accounts' | 'kpi' | 'mailbox' | 'normalizer' | 'templates' | 'analytics' | 'settings';
+
+export type LeadSourceOrigin = 'excel_csv' | 'osm_map' | 'google_maps' | 'manual';
+
+export interface MapSearchZone {
+  id: string;
+  brandId: BrandId;
+  areaName?: string;
+  source?: 'osm' | 'google_maps';
+  skuTier?: GooglePlacesSkuTier;
+  keyword?: string;
+  category: string;
+  shapeType: 'circle' | 'rectangle';
+  centerLat: number;
+  centerLng: number;
+  radiusMeters?: number;
+  bounds?: { south: number; west: number; north: number; east: number };
+  foundCount: number;
+  importedCount: number;
+  cachedLeads?: DiscoveredMapLead[];
+  searchedAt: string;
+}
+
+export interface DiscoveredMapLead {
+  id: string;
+  companyName: string;
+  rawCategory: string;
+  industry: IndustryCategory;
+  brandId: BrandId;
+  source?: 'osm' | 'google_maps';
+  email?: string;
+  phone?: string;
+  website?: string;
+  locality?: string;
+  lat: number;
+  lng: number;
+  score: number;
+  isDuplicate: boolean;
+  rating?: number;
+  userRatingCount?: number;
+  openNow?: boolean;
+  businessStatus?: string;
+  googleMapsUri?: string;
+}
+
+export type GooglePlacesSkuTier = 'pro' | 'enterprise';
+
+export interface GoogleMapsUsageRecord {
+  monthKey: string;
+  placesProCalls: number;
+  placesEnterpriseCalls: number;
+  mapLoads: number;
+  extProOffset: number;
+  extEnterpriseOffset: number;
+  extMapLoadsOffset: number;
+  proCap: number;
+  enterpriseCap: number;
+  mapLoadsCap: number;
+  updatedAt: string;
+}
 
 export type AccountProvider = 'resend' | 'google' | 'microsoft';
 export type AccountStatus = 'warming' | 'active' | 'paused';
@@ -178,6 +237,12 @@ export interface Lead {
   contactChannel?: LeadChannel;
   crmStage?: CrmStage;
   activities?: LeadActivity[];
+  leadSource?: LeadSourceOrigin;
+  googleRating?: number;
+  googleReviewsCount?: number;
+  googleMapsUri?: string;
+  mapLat?: number;
+  mapLng?: number;
   importBatchId?: string;
   importFileName?: string;
   importedAt?: string;

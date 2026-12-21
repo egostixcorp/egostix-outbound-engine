@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getLeads } from '@/lib/leads-store';
+import { getLeadsSynced } from '@/lib/leads-store';
 import { generateSequence, formatHtmlEmail } from '@/lib/templates';
 import { recordAgentActivity } from '@/lib/agent-tracker';
 
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing lead_id' }, { status: 400 });
     }
 
-    const lead = getLeads().find((l) => l.id === lead_id);
+    const lead = (await getLeadsSynced()).find((l) => l.id === lead_id);
     if (!lead) {
       return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
     }

@@ -1,13 +1,15 @@
 import fs from 'fs';
+import fsPromises from 'fs/promises';
 import path from 'path';
 
+const BUNDLED_DATA_DIR = path.join(process.cwd(), 'data');
 const DATA_DIR =
   process.env.VERCEL === '1'
     ? path.join('/tmp', 'egostix-data')
-    : path.join(process.cwd(), 'data');
+    : BUNDLED_DATA_DIR;
 
 /**
- * Ensures the data/ directory exists synchronously
+ * Ensures the writable data directory exists synchronously
  */
 export function ensureDataDir(): string {
   if (!fs.existsSync(DATA_DIR)) {
@@ -16,18 +18,28 @@ export function ensureDataDir(): string {
   return DATA_DIR;
 }
 
+function resolveReadablePathSync(filename: string): string | null {
+  const primary = path.join(DATA_DIR, filename);
+  if (fs.existsSync(primary)) return primary;
+
+  if (DATA_DIR !== BUNDLED_DATA_DIR) {
+    const bundled = path.join(BUNDLED_DATA_DIR, filename);
+    if (fs.existsSync(bundled)) return bundled;
+  }
+  return null;
+}
+
 /**
- * Reads a JSON data file from data/<filename>, or returns defaultValue if not found / corrupted
+ * Reads a JSON data file synchronously from writable data dir (with bundled data/ fallback on Vercel)
  */
 export function readJsonFile<T>(filename: string, defaultValue: T): T {
   try {
-    ensureDataDir();
-    const filePath = path.join(DATA_DIR, filename);
-    if (!fs.existsSync(filePath)) {
+    const readable = resolveReadablePathSync(filename);
+    if (!readable) {
       writeJsonFile(filename, defaultValue);
       return defaultValue;
     }
-    const raw = fs.readFileSync(filePath, 'utf8');
+    const raw = fs.readFileSync(readable, 'utf8');
     if (!raw.trim()) {
       return defaultValue;
     }
@@ -39,7 +51,7 @@ export function readJsonFile<T>(filename: string, defaultValue: T): T {
 }
 
 /**
- * Writes a JSON data file atomically to data/<filename>
+ * Writes a JSON data file atomically (non-fatal on read-only serverless filesystems)
  */
 export function writeJsonFile<T>(filename: string, data: T): void {
   try {
@@ -47,11 +59,47 @@ export function writeJsonFile<T>(filename: string, data: T): void {
     const filePath = path.join(DATA_DIR, filename);
     const tempPath = `${filePath}.tmp.${Date.now()}`;
     const serialized = JSON.stringify(data, null, 2);
-    
-    // Write to temp file then rename for atomic write
+
     fs.writeFileSync(tempPath, serialized, 'utf8');
     fs.renameSync(tempPath, filePath);
   } catch (error) {
-    console.error(`[file-db] Error writing ${filename}:`, error);
+    console.warn(`[file-db] Non-fatal write error for ${filename}:`, error);
+  }
+}
+
+/**
+ * Async JSON read checking writable DATA_DIR first, then bundled data/ on Vercel
+ */
+export async function readJsonFileAsync<T>(filename: string, defaultValue: T): Promise<T> {
+  const candidates =
+    DATA_DIR !== BUNDLED_DATA_DIR
+      ? [path.join(DATA_DIR, filename), path.join(BUNDLED_DATA_DIR, filename)]
+      : [path.join(DATA_DIR, filename)];
+
+  for (const filePath of candidates) {
+    try {
+      const raw = await fsPromises.readFile(filePath, 'utf-8');
+      if (raw.trim()) {
+        return JSON.parse(raw) as T;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+  return defaultValue;
+}
+
+/**
+ * Async atomic JSON write that never aborts API calls if disk is read-only
+ */
+export async function writeJsonFileAsync<T>(filename: string, data: T): Promise<void> {
+  try {
+    await fsPromises.mkdir(DATA_DIR, { recursive: true });
+    const filePath = path.join(DATA_DIR, filename);
+    const tempPath = `${filePath}.tmp.${Date.now()}`;
+    await fsPromises.writeFile(tempPath, JSON.stringify(data, null, 2), 'utf-8');
+    await fsPromises.rename(tempPath, filePath);
+  } catch (error) {
+    console.warn(`[file-db] Non-fatal async write error for ${filename}:`, error);
   }
 }

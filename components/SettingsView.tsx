@@ -21,6 +21,7 @@ import { AppSettings } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/components/ui/toast';
 import SupabaseSyncModal from '@/components/SupabaseSyncModal';
 
 type SettingsSection =
@@ -83,6 +84,7 @@ export default function SettingsView() {
     refreshAll,
   } = useOutbound();
 
+  const toast = useToast();
   const [activeSection, setActiveSection] = useState<SettingsSection>('cloud');
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [followUpStatus, setFollowUpStatus] = useState<{
@@ -116,8 +118,11 @@ export default function SettingsView() {
     const res = await updateSettings(updates);
     if (res) {
       setSavedNotice(label);
+      toast.success(label, 'Synced locally and with Supabase.');
       setTimeout(() => setSavedNotice(null), 2000);
       await loadFollowUpStatus();
+    } else {
+      toast.error('Failed to save settings');
     }
   };
 
@@ -131,11 +136,15 @@ export default function SettingsView() {
         body: JSON.stringify({ forceAll: false }),
       });
       const data = await res.json();
-      setFollowUpMessage(data.message || `Processed ${data.processed || 0} due follow-up(s).`);
+      const msg = data.message || `Processed ${data.processed || 0} due follow-up(s).`;
+      setFollowUpMessage(msg);
+      toast.success('Follow-ups processed', msg);
       await loadFollowUpStatus();
       await refreshAll();
     } catch (err: any) {
-      setFollowUpMessage(err.message || 'Failed to process follow-ups');
+      const errMsg = err.message || 'Failed to process follow-ups';
+      setFollowUpMessage(errMsg);
+      toast.error('Follow-up run failed', errMsg);
     } finally {
       setIsRunningFollowUps(false);
     }

@@ -13,12 +13,12 @@ interface DialogProps {
 export function Dialog({ open, onOpenChange, children }: DialogProps) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center">
       <div
         className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px]"
         onClick={() => onOpenChange(false)}
       />
-      <div className="relative z-50 w-full max-w-lg mx-4">{children}</div>
+      <div className="relative z-[1001] w-full max-w-lg mx-4">{children}</div>
     </div>
   );
 }

@@ -2,8 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, Table2, RotateCcw, MapPin, Zap } from 'lucide-react';
+import { Search, Table2, RotateCcw, MapPin, Zap, FileSpreadsheet, Compass, Globe } from 'lucide-react';
 import { useOutbound } from '@/components/OutboundProvider';
+import { inferLeadSource } from '@/lib/lead-source';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CrmStage, Lead } from '@/lib/types';
 import PipelineKanbanBoard, {
@@ -76,6 +77,7 @@ export default function KanbanPageView() {
   const { leads, loadingLeads, brandFilter, updateLead, markLeadReplied } = useOutbound();
 
   const [search, setSearch] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps'>('ALL');
   const [localityFilter, setLocalityFilter] = useState('ALL');
   const [signalFilter, setSignalFilter] = useState('ALL');
   const [profileLeadId, setProfileLeadId] = useState<string | null>(null);
@@ -116,6 +118,7 @@ export default function KanbanPageView() {
   const filteredLeads = useMemo(() => {
     const q = search.toLowerCase().trim();
     return brandScopedLeads.filter((l) => {
+      if (sourceFilter !== 'ALL' && inferLeadSource(l) !== sourceFilter) return false;
       if (localityFilter !== 'ALL') {
         const loc = resolveLeadLocality(l) || 'Unspecified';
         if (loc !== localityFilter) return false;
@@ -137,7 +140,7 @@ export default function KanbanPageView() {
       }
       return true;
     });
-  }, [brandScopedLeads, localityFilter, signalFilter, search]);
+  }, [brandScopedLeads, sourceFilter, localityFilter, signalFilter, search]);
 
   const stageCounts = useMemo(() => {
     const map: Record<string, number> = {};
@@ -213,12 +216,13 @@ export default function KanbanPageView() {
           </div>
 
           <div className="flex items-center gap-2">
-            {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || search.trim() !== '') && (
+            {(sourceFilter !== 'ALL' || localityFilter !== 'ALL' || signalFilter !== 'ALL' || search.trim() !== '') && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  setSourceFilter('ALL');
                   setLocalityFilter('ALL');
                   setSignalFilter('ALL');
                   setSearch('');
@@ -240,6 +244,35 @@ export default function KanbanPageView() {
         </div>
 
         <div className="p-3 sm:p-3.5 space-y-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#f8fafc] p-1 rounded-lg border border-[#e2e8f0]">
+            {(
+              [
+                { id: 'ALL', label: 'All Origins', icon: Table2, activeClass: 'bg-[#0f172a] text-white' },
+                { id: 'excel_csv', label: 'Excel / CSV', icon: FileSpreadsheet, activeClass: 'bg-emerald-700 text-white' },
+                { id: 'osm_map', label: 'OpenStreetMap', icon: Compass, activeClass: 'bg-indigo-700 text-white' },
+                { id: 'google_maps', label: 'Google Maps', icon: Globe, activeClass: 'bg-amber-700 text-white' },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = sourceFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSourceFilter(tab.id)}
+                  className={`flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition-all cursor-pointer ${
+                    isActive
+                      ? `${tab.activeClass} shadow-xs`
+                      : 'bg-white text-[#475569] hover:text-[#0f172a]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="relative w-full">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
             <Input

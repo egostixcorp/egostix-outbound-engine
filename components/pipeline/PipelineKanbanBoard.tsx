@@ -9,9 +9,11 @@ import {
   Mail,
   Clock,
   GripVertical,
+  Star,
 } from 'lucide-react';
 import { CrmStage, Lead, LeadActivityType } from '@/lib/types';
 import { cleanCompanyName } from '@/lib/templates';
+import { getLeadOriginMeta } from '@/lib/lead-source';
 import BrandIcon from '@/components/BrandIcon';
 import { Badge } from '@/components/ui/badge';
 
@@ -212,18 +214,34 @@ export default function PipelineKanbanBoard({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-[10px]">
+                        <div className="flex items-center justify-between gap-1.5 text-[10px]">
                           {lead.email ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 truncate max-w-full">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 truncate max-w-[65%]">
                               <Mail className="w-2.5 h-2.5 shrink-0" />
                               <span className="truncate">{lead.email}</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 truncate max-w-full">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 truncate max-w-[65%]">
                               <MessageSquare className="w-2.5 h-2.5 shrink-0" />
                               <span className="truncate">{lead.socialHandle || 'Social / DM Only'}</span>
                             </span>
                           )}
+                          {(() => {
+                            const originMeta = getLeadOriginMeta(lead);
+                            return (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-semibold shrink-0 ${originMeta.badgeClass}`}
+                              >
+                                {originMeta.shortLabel}
+                                {typeof lead.googleRating === 'number' && (
+                                  <span className="inline-flex items-center gap-0.5 ml-0.5 text-amber-700">
+                                    <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
+                                    {lead.googleRating.toFixed(1)}
+                                  </span>
+                                )}
+                              </span>
+                            );
+                          })()}
                         </div>
 
                         {lead.signalGap && (

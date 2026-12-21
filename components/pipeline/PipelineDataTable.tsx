@@ -29,8 +29,13 @@ import {
   RotateCcw,
   Zap,
   Folder,
+  FileSpreadsheet,
+  Compass,
+  Globe,
+  Star,
 } from 'lucide-react';
-import { Lead } from '@/lib/types';
+import { Lead, LeadSourceOrigin } from '@/lib/types';
+import { getLeadOriginMeta, inferLeadSource } from '@/lib/lead-source';
 import { cleanCompanyName } from '@/lib/templates';
 import {
   Table,
@@ -189,10 +194,27 @@ export default function PipelineDataTable({
     };
   }, []);
   const [activeSheet, setActiveSheet] = useState<string>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps'>('ALL');
   const [activeBatch, setActiveBatch] = useState<string>('ALL');
   const [channelFilter, setChannelFilter] = useState<'ALL' | 'email_ready' | 'social_dm_only'>('ALL');
   const [localityFilter, setLocalityFilter] = useState<string>('ALL');
   const [signalFilter, setSignalFilter] = useState<string>('ALL');
+
+  const sourceCounts = useMemo(() => {
+    const counts: Record<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps', number> = {
+      ALL: leads.length,
+      excel_csv: 0,
+      osm_map: 0,
+      google_maps: 0,
+    };
+    for (const l of leads) {
+      const origin = inferLeadSource(l);
+      if (origin === 'excel_csv' || origin === 'osm_map' || origin === 'google_maps') {
+        counts[origin]++;
+      }
+    }
+    return counts;
+  }, [leads]);
 
   const localityOptions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -261,6 +283,7 @@ export default function PipelineDataTable({
 
   const scopedLeads = useMemo(() => {
     return leads.filter((l) => {
+      if (sourceFilter !== 'ALL' && inferLeadSource(l) !== sourceFilter) return false;
       if (activeBatch !== 'ALL' && l.importBatchId !== activeBatch) return false;
       const cat = (l.sheetName || l.rawCategory || '').trim();
       if (activeSheet !== 'ALL' && cat !== activeSheet) return false;
@@ -278,7 +301,12 @@ export default function PipelineDataTable({
       }
       return true;
     });
-  }, [leads, activeBatch, activeSheet, channelFilter, localityFilter, signalFilter]);
+  }, [leads, sourceFilter, activeBatch, activeSheet, channelFilter, localityFilter, signalFilter]);
+
+  const sourceScopedForChannelCounts = useMemo(() => {
+    if (sourceFilter === 'ALL') return leads;
+    return leads.filter((l) => inferLeadSource(l) === sourceFilter);
+  }, [leads, sourceFilter]);
 
   // Discover dynamic Excel column headers when in Excel View
   const rawExcelHeaders = useMemo(() => {
@@ -461,6 +489,40 @@ export default function PipelineDataTable({
                   {lead.email || lead.phone || lead.domain || 'Social / DM'}
                 </span>
               </div>
+            </div>
+          );
+        },
+      },
+      {
+        id: 'origin',
+        accessorFn: (row) => inferLeadSource(row),
+        header: 'Source',
+        cell: ({ row }) => {
+          const lead = row.original;
+          const meta = getLeadOriginMeta(lead);
+          const Icon =
+            meta.origin === 'excel_csv'
+              ? FileSpreadsheet
+              : meta.origin === 'osm_map'
+              ? Compass
+              : Globe;
+          return (
+            <div className="space-y-0.5 whitespace-nowrap">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+              >
+                <Icon className="w-2.5 h-2.5 shrink-0" />
+                {meta.shortLabel}
+              </span>
+              {typeof lead.googleRating === 'number' && (
+                <div className="flex items-center gap-1 text-[10px] text-amber-700 font-medium pl-0.5">
+                  <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
+                  <span>{lead.googleRating.toFixed(1)}</span>
+                  {typeof lead.googleReviewsCount === 'number' && (
+                    <span className="text-[#64748b]">({lead.googleReviewsCount})</span>
+                  )}
+                </div>
+              )}
             </div>
           );
         },
@@ -740,8 +802,75 @@ export default function PipelineDataTable({
           </div>
         </div>
 
-        {/* Body: Search, 3-Way Filters & Segmented Channel Bar */}
+        {/* Body: Lead Origin Tabs, Search, 3-Way Filters & Segmented Channel Bar */}
         <div className="p-3 sm:p-3.5 space-y-2.5">
+          {/* Lead Origin Differentiator Strip (Excel / CSV vs OpenStreetMap vs Google Maps) */}
+          <div
+            role="tablist"
+            aria-label="Filter leads by discovery origin"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#f8fafc] p-1 rounded-lg border border-[#e2e8f0]"
+          >
+            {(
+              [
+                {
+                  id: 'ALL',
+                  label: 'All Origins',
+                  count: sourceCounts.ALL,
+                  icon: Table2,
+                  activeClass: 'bg-[#0f172a] text-white border-[#0f172a]',
+                },
+                {
+                  id: 'excel_csv',
+                  label: 'Excel / CSV',
+                  count: sourceCounts.excel_csv,
+                  icon: FileSpreadsheet,
+                  activeClass: 'bg-emerald-700 text-white border-emerald-700',
+                },
+                {
+                  id: 'osm_map',
+                  label: 'OpenStreetMap',
+                  count: sourceCounts.osm_map,
+                  icon: Compass,
+                  activeClass: 'bg-indigo-700 text-white border-indigo-700',
+                },
+                {
+                  id: 'google_maps',
+                  label: 'Google Maps',
+                  count: sourceCounts.google_maps,
+                  icon: Globe,
+                  activeClass: 'bg-amber-700 text-white border-amber-700',
+                },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = sourceFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setSourceFilter(tab.id)}
+                  className={`flex items-center justify-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition-all cursor-pointer ${
+                    isActive
+                      ? `${tab.activeClass} shadow-xs`
+                      : 'bg-white text-[#475569] border-transparent hover:border-[#e2e8f0] hover:text-[#0f172a]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{tab.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono tabular-nums ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#475569]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           {/* Search Bar */}
           <div className="relative w-full">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
@@ -808,12 +937,13 @@ export default function PipelineDataTable({
               </div>
             )}
 
-            {(localityFilter !== 'ALL' || signalFilter !== 'ALL' || activeBatch !== 'ALL' || channelFilter !== 'ALL' || globalFilter.trim() !== '') && (
+            {(sourceFilter !== 'ALL' || localityFilter !== 'ALL' || signalFilter !== 'ALL' || activeBatch !== 'ALL' || channelFilter !== 'ALL' || globalFilter.trim() !== '') && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  setSourceFilter('ALL');
                   setLocalityFilter('ALL');
                   setSignalFilter('ALL');
                   setActiveBatch('ALL');
@@ -851,7 +981,9 @@ export default function PipelineDataTable({
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-              <span className="truncate">Email Ready ({leads.filter((l) => Boolean(l.email)).length})</span>
+              <span className="truncate">
+                Email Ready ({sourceScopedForChannelCounts.filter((l) => Boolean(l.email)).length})
+              </span>
             </button>
             <button
               type="button"
@@ -863,7 +995,9 @@ export default function PipelineDataTable({
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-violet-400 shrink-0" />
-              <span className="truncate">Social / DM ({leads.filter((l) => !l.email).length})</span>
+              <span className="truncate">
+                Social / DM ({sourceScopedForChannelCounts.filter((l) => !l.email).length})
+              </span>
             </button>
           </div>
         </div>

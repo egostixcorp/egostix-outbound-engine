@@ -18,9 +18,13 @@ import {
   Clock,
   Copy,
   History,
+  FileSpreadsheet,
+  Compass,
+  Star,
 } from 'lucide-react';
 import { CrmStage, Lead, LeadActivityType } from '@/lib/types';
 import { getBrandConfig } from '@/lib/brands';
+import { getLeadOriginMeta } from '@/lib/lead-source';
 import BrandIcon from '@/components/BrandIcon';
 import { CRM_STAGE_COLUMNS, resolveCrmStage } from './PipelineKanbanBoard';
 import { Badge } from '@/components/ui/badge';
@@ -131,6 +135,23 @@ export default function LeadProfileSheet({
               <BrandIcon brandId={lead.brandId} size={12} />
               <span>{brand.name}</span>
             </Badge>
+            {(() => {
+              const meta = getLeadOriginMeta(lead);
+              const Icon =
+                meta.origin === 'excel_csv'
+                  ? FileSpreadsheet
+                  : meta.origin === 'osm_map'
+                  ? Compass
+                  : Globe;
+              return (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                >
+                  <Icon className="w-3 h-3" />
+                  {meta.label}
+                </span>
+              );
+            })()}
             <Badge variant={lead.email ? 'emerald' : 'blue'}>
               {lead.email ? 'EMAIL READY' : 'SOCIAL / DM ONLY'}
             </Badge>
@@ -291,6 +312,44 @@ export default function LeadProfileSheet({
                         <span className="truncate">{lead.website}</span>
                         <ExternalLink className="w-3 h-3 shrink-0" />
                       </a>
+                    </div>
+                  )}
+
+                  {(typeof lead.googleRating === 'number' ||
+                    lead.googleMapsUri ||
+                    (typeof lead.mapLat === 'number' && typeof lead.mapLng === 'number')) && (
+                    <div className="mt-2 pt-2.5 border-t border-[#f1f5f9] space-y-1.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
+                        Map &amp; Places Verification
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {typeof lead.googleRating === 'number' && (
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                            {lead.googleRating.toFixed(1)}
+                            {typeof lead.googleReviewsCount === 'number' && (
+                              <span className="text-[#64748b] font-normal">
+                                ({lead.googleReviewsCount} reviews)
+                              </span>
+                            )}
+                          </span>
+                        )}
+                        {typeof lead.mapLat === 'number' && typeof lead.mapLng === 'number' && (
+                          <span className="font-mono text-[10px] text-[#64748b]">
+                            {lead.mapLat.toFixed(4)}, {lead.mapLng.toFixed(4)}
+                          </span>
+                        )}
+                        {lead.googleMapsUri && (
+                          <a
+                            href={lead.googleMapsUri}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563eb] hover:underline"
+                          >
+                            Google Maps <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   )}
 

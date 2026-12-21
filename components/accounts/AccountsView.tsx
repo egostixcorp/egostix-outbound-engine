@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/table';
 import BrandIcon from '@/components/BrandIcon';
 import { AccountStatus, SendingAccount } from '@/lib/types';
+import { useToast } from '@/components/ui/toast';
 import CreateAccountDialog from './CreateAccountDialog';
 import SupabaseSyncModal from '@/components/SupabaseSyncModal';
 import {
@@ -51,6 +52,7 @@ const STATUS_STYLE: Record<AccountStatus, { label: string; className: string }> 
 };
 
 export default function AccountsView() {
+  const toast = useToast();
   const [accounts, setAccounts] = useState<SendingAccount[]>([]);
   const [domains, setDomains] = useState<DomainStatusItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,7 +121,10 @@ export default function AccountsView() {
       const data = await res.json();
       if (data.ok) {
         setStatusMsg(data.message);
+        toast.success('Resend domains synced', data.message);
         await loadAccounts();
+      } else {
+        toast.error('Resend sync failed', data.error);
       }
     } finally {
       setSyncing(false);
@@ -136,13 +141,18 @@ export default function AccountsView() {
     const data = await res.json();
     if (data.ok) {
       setStatusMsg(data.message);
+      toast.success('Account verified', data.message);
       loadAccounts();
+    } else {
+      toast.error('Verification failed', data.error);
     }
   };
 
   const handleToggleStatus = async (account: SendingAccount) => {
     if (!account.isVerified && account.provider === 'resend') {
-      setStatusMsg(`Cannot activate ${account.email}: ${account.domain} is not verified on Resend.`);
+      const msg = `Cannot activate ${account.email}: ${account.domain} is not verified on Resend.`;
+      setStatusMsg(msg);
+      toast.warning('Unverified domain', msg);
       return;
     }
     const nextStatus: AccountStatus = account.status === 'paused' ? 'active' : 'paused';
@@ -151,6 +161,7 @@ export default function AccountsView() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: account.id, status: nextStatus }),
     });
+    toast.info(`Account ${nextStatus === 'active' ? 'activated' : 'paused'}`, account.email);
     loadAccounts();
   };
 
@@ -158,6 +169,7 @@ export default function AccountsView() {
     await fetch(`/api/agent/accounts?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
+    toast.info('Account removed');
     loadAccounts();
   };
 

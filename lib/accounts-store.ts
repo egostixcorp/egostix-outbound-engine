@@ -1,12 +1,10 @@
-import fs from 'fs/promises';
-import path from 'path';
 import crypto from 'crypto';
 import { ensureUuid, resolveSupabaseForSync } from './supabase-sync';
+import { readJsonFileAsync, writeJsonFileAsync } from './storage/file-db';
 import { resend, isMockKey } from './resend';
 import { AccountProvider, AccountStatus, BrandId, SendingAccount } from './types';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
+const ACCOUNTS_FILENAME = 'accounts.json';
 
 const SEED_ACCOUNTS: Omit<SendingAccount, 'id' | 'createdAt' | 'updatedAt'>[] = [
   {
@@ -35,18 +33,9 @@ const SEED_ACCOUNTS: Omit<SendingAccount, 'id' | 'createdAt' | 'updatedAt'>[] = 
   },
 ];
 
-async function ensureDataDir(): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-}
-
 async function readLocalAccounts(): Promise<SendingAccount[]> {
-  try {
-    const raw = await fs.readFile(ACCOUNTS_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-  } catch {
-    // Seed below
-  }
+  const parsed = await readJsonFileAsync<SendingAccount[]>(ACCOUNTS_FILENAME, []);
+  if (Array.isArray(parsed) && parsed.length > 0) return parsed;
   const now = new Date().toISOString();
   const seeded: SendingAccount[] = SEED_ACCOUNTS.map((s) => ({
     ...s,
@@ -59,10 +48,7 @@ async function readLocalAccounts(): Promise<SendingAccount[]> {
 }
 
 async function writeLocalAccounts(accounts: SendingAccount[]): Promise<void> {
-  await ensureDataDir();
-  const tmpFile = `${ACCOUNTS_FILE}.tmp`;
-  await fs.writeFile(tmpFile, JSON.stringify(accounts, null, 2), 'utf-8');
-  await fs.rename(tmpFile, ACCOUNTS_FILE);
+  await writeJsonFileAsync(ACCOUNTS_FILENAME, accounts);
 }
 
 function toDbAccountRow(a: SendingAccount) {

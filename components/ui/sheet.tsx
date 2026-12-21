@@ -23,7 +23,7 @@ export function Sheet({ open, onOpenChange, children }: SheetProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[1000] flex justify-end">
       <div
         className="fixed inset-0 bg-[#0f172a]/35 backdrop-blur-[1px] transition-opacity"
         onClick={() => onOpenChange(false)}
@@ -44,7 +44,7 @@ export function SheetContent({ className, children, onClose, ...props }: SheetCo
       role="dialog"
       aria-modal="true"
       className={cn(
-        'relative z-50 h-full w-full max-w-lg bg-white border-l border-[#e2e8f0] shadow-2xl flex flex-col overflow-hidden',
+        'relative z-[1001] h-full w-full max-w-lg bg-white border-l border-[#e2e8f0] shadow-2xl flex flex-col overflow-hidden',
         className
       )}
       {...props}

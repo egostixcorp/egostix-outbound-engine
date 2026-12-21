@@ -1,7 +1,7 @@
-import fs from 'fs/promises';
-import path from 'path';
 import { ensureUuid, resolveSupabaseForSync } from './supabase-sync';
 import { getSettings, toDbSettingsRow } from './settings-store';
+import { inferLeadSource } from './lead-source';
+import { readJsonFileAsync } from './storage/file-db';
 
 export type SyncTableKey =
   | 'campaign_folders'
@@ -12,6 +12,9 @@ export type SyncTableKey =
   | 'sending_accounts'
   | 'sent_messages'
   | 'follow_up_jobs'
+  | 'map_search_zones'
+  | 'google_maps_usage'
+  | 'kpi_events'
   | 'app_settings';
 
 export interface SyncStepDefinition {
@@ -30,18 +33,14 @@ export const SYNC_STEPS: SyncStepDefinition[] = [
   { key: 'sending_accounts', label: 'Sending Accounts', file: 'accounts.json', table: 'sending_accounts' },
   { key: 'sent_messages', label: 'Sent History', file: 'sent-history.json', table: 'sent_messages' },
   { key: 'follow_up_jobs', label: 'Follow-Up Queue', file: 'followups.json', table: 'follow_up_jobs' },
+  { key: 'map_search_zones', label: 'Leads Map History', file: 'map-zones.json', table: 'map_search_zones' },
+  { key: 'google_maps_usage', label: 'Google Maps Quota', file: 'google-maps-usage.json', table: 'google_maps_usage' },
+  { key: 'kpi_events', label: 'KPI Funnel Events', file: 'kpi-events.json', table: 'kpi_events' },
   { key: 'app_settings', label: 'Workspace Settings', file: 'settings.json', table: 'app_settings' },
 ];
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-
 async function readJsonArrayOrObject(filename: string): Promise<any> {
-  try {
-    const raw = await fs.readFile(path.join(DATA_DIR, filename), 'utf-8');
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
+  return readJsonFileAsync<any>(filename, null);
 }
 
 export async function getLocalCounts(): Promise<Record<SyncTableKey, number>> {
@@ -54,6 +53,9 @@ export async function getLocalCounts(): Promise<Record<SyncTableKey, number>> {
     sending_accounts: 0,
     sent_messages: 0,
     follow_up_jobs: 0,
+    map_search_zones: 0,
+    google_maps_usage: 0,
+    kpi_events: 0,
     app_settings: 0,
   };
 
@@ -84,6 +86,9 @@ export async function auditSupabaseCounts(): Promise<{
     sending_accounts: null,
     sent_messages: null,
     follow_up_jobs: null,
+    map_search_zones: null,
+    google_maps_usage: null,
+    kpi_events: null,
     app_settings: null,
   };
 
@@ -124,6 +129,74 @@ export async function syncSingleTableToSupabase(key: SyncTableKey): Promise<{
 
   const raw = await readJsonArrayOrObject(step.file);
   if (!raw) {
+    if (key === 'map_search_zones' && Array.isArray(raw)) {
+      if (raw.length === 0) return { ok: true, key, uploaded: 0 };
+      const rows = raw.map((z: any) => ({
+        id: ensureUuid(z.id),
+        brand_id: z.brandId || 'egostix_media',
+        area_name: z.areaName || null,
+        source: z.source === 'google_maps' ? 'google_maps' : 'osm',
+        sku_tier: z.skuTier || null,
+        keyword: z.keyword || null,
+        category: z.category || 'All Egostix ICPs',
+        shape_type: z.shapeType === 'circle' ? 'circle' : 'rectangle',
+        center_lat: Number(z.centerLat),
+        center_lng: Number(z.centerLng),
+        radius_meters: z.radiusMeters ?? null,
+        bounds: z.bounds ?? null,
+        found_count: Number(z.foundCount || 0),
+        imported_count: Number(z.importedCount || 0),
+        cached_leads: Array.isArray(z.cachedLeads) ? z.cachedLeads : [],
+        searched_at: z.searchedAt || new Date().toISOString(),
+      }));
+      const { error } = await client
+        .from('map_search_zones')
+        .upsert(rows, { onConflict: 'id' });
+      if (error) return { ok: false, key, uploaded: 0, error: error.message };
+      return { ok: true, key, uploaded: rows.length };
+    }
+
+    if (key === 'google_maps_usage' && raw && typeof raw === 'object') {
+      const entries = Object.values(raw) as any[];
+      if (entries.length === 0) return { ok: true, key, uploaded: 0 };
+      const rows = entries.map((u: any) => ({
+        month_key: String(u.monthKey || new Date().toISOString().slice(0, 7)),
+        places_pro_calls: Number(u.placesProCalls || 0),
+        places_enterprise_calls: Number(u.placesEnterpriseCalls || 0),
+        map_loads: Number(u.mapLoads || 0),
+        ext_pro_offset: Number(u.extProOffset || 0),
+        ext_enterprise_offset: Number(u.extEnterpriseOffset || 0),
+        ext_map_loads_offset: Number(u.extMapLoadsOffset || 0),
+        pro_cap: Number(u.proCap || 5000),
+        enterprise_cap: Number(u.enterpriseCap || 1000),
+        map_loads_cap: Number(u.mapLoadsCap || 10000),
+        updated_at: u.updatedAt || new Date().toISOString(),
+      }));
+      const { error } = await client
+        .from('google_maps_usage')
+        .upsert(rows, { onConflict: 'month_key' });
+      if (error) return { ok: false, key, uploaded: 0, error: error.message };
+      return { ok: true, key, uploaded: rows.length };
+    }
+
+    if (key === 'kpi_events' && Array.isArray(raw)) {
+      if (raw.length === 0) return { ok: true, key, uploaded: 0 };
+      const rows = raw.map((e: any) => ({
+        id: ensureUuid(e.id),
+        founder_id: e.founderId === 'arun' ? 'arun' : 'titas',
+        action_type: e.actionType || 'email_sent',
+        lead_id: e.leadId ? ensureUuid(e.leadId) : null,
+        lead_email: e.leadEmail || null,
+        company_name: e.companyName || null,
+        brand_id: e.brandId || 'egostix_media',
+        metadata: e.metadata || {},
+        created_at: e.createdAt || new Date().toISOString(),
+      }));
+      const { error } = await client.from('kpi_events').upsert(rows, { onConflict: 'id' });
+      if (error) return { ok: false, key, uploaded: 0, error: error.message };
+      return { ok: true, key, uploaded: rows.length };
+    }
+
     return { ok: true, key, uploaded: 0 };
   }
 
@@ -175,12 +248,12 @@ export async function syncSingleTableToSupabase(key: SyncTableKey): Promise<{
 
     if (key === 'leads' && Array.isArray(raw)) {
       if (raw.length === 0) return { ok: true, key, uploaded: 0 };
-      const rows = raw.map((l: any) => ({
+      const rawRows = raw.map((l: any) => ({
         id: ensureUuid(l.id),
         cin: l.cin || null,
         company_name: l.companyName || 'Unknown Company',
         founder_name: l.founderName || 'Founder',
-        email: l.email ? String(l.email).toLowerCase() : null,
+        email: l.email ? String(l.email).trim().toLowerCase() : null,
         domain: l.domain || null,
         phone: l.phone || null,
         website: l.website || null,
@@ -192,6 +265,16 @@ export async function syncSingleTableToSupabase(key: SyncTableKey): Promise<{
         recommended_offer: l.recommendedOffer || null,
         pitch_angle: l.pitchAngle || null,
         contact_channel: l.contactChannel || (l.email ? 'email_ready' : 'social_dm_only'),
+        lead_source: inferLeadSource(l),
+        google_rating: typeof l.googleRating === 'number' ? l.googleRating : null,
+        google_reviews_count:
+          typeof l.googleReviewsCount === 'number' ? l.googleReviewsCount : null,
+        google_maps_uri: l.googleMapsUri || null,
+        map_lat: typeof l.mapLat === 'number' ? l.mapLat : null,
+        map_lng: typeof l.mapLng === 'number' ? l.mapLng : null,
+        import_batch_id: l.importBatchId || null,
+        import_file_name: l.importFileName || null,
+        imported_at: l.importedAt || null,
         crm_stage: l.crmStage || 'new',
         activities: l.activities || [],
         industry: l.industry || 'Tech/AI',
@@ -208,6 +291,33 @@ export async function syncSingleTableToSupabase(key: SyncTableKey): Promise<{
         sent_at: l.sentAt || null,
         replied_at: l.repliedAt || null,
       }));
+
+      // Deduplicate email rows & reconcile existing Supabase IDs to avoid leads_email_key unique conflicts
+      const dedupByEmail = new Map<string, any>();
+      const nonEmailRows: any[] = [];
+      for (const r of rawRows) {
+        if (r.email) dedupByEmail.set(r.email, r);
+        else nonEmailRows.push(r);
+      }
+      const emailRows = Array.from(dedupByEmail.values());
+      if (emailRows.length > 0) {
+        const emails = emailRows.map((r) => r.email as string);
+        const { data: existing } = await client
+          .from('leads')
+          .select('id, email')
+          .in('email', emails);
+        if (existing && existing.length > 0) {
+          const existingByEmail = new Map<string, string>(
+            existing.map((e: { id: string; email: string }) => [e.email.toLowerCase(), e.id])
+          );
+          for (const row of emailRows) {
+            const matchId = existingByEmail.get(row.email as string);
+            if (matchId) row.id = matchId;
+          }
+        }
+      }
+
+      const rows = [...emailRows, ...nonEmailRows];
       const { error } = await client.from('leads').upsert(rows, { onConflict: 'id' });
       if (error) return { ok: false, key, uploaded: 0, error: error.message };
       return { ok: true, key, uploaded: rows.length };
@@ -354,6 +464,74 @@ export async function syncSingleTableToSupabase(key: SyncTableKey): Promise<{
         status: j.status || 'scheduled',
       }));
       const { error } = await client.from('follow_up_jobs').upsert(rows, { onConflict: 'id' });
+      if (error) return { ok: false, key, uploaded: 0, error: error.message };
+      return { ok: true, key, uploaded: rows.length };
+    }
+
+    if (key === 'map_search_zones' && Array.isArray(raw)) {
+      if (raw.length === 0) return { ok: true, key, uploaded: 0 };
+      const rows = raw.map((z: any) => ({
+        id: ensureUuid(z.id),
+        brand_id: z.brandId || 'egostix_media',
+        area_name: z.areaName || null,
+        source: z.source === 'google_maps' ? 'google_maps' : 'osm',
+        sku_tier: z.skuTier || null,
+        keyword: z.keyword || null,
+        category: z.category || 'All Egostix ICPs',
+        shape_type: z.shapeType === 'circle' ? 'circle' : 'rectangle',
+        center_lat: Number(z.centerLat),
+        center_lng: Number(z.centerLng),
+        radius_meters: z.radiusMeters ?? null,
+        bounds: z.bounds ?? null,
+        found_count: Number(z.foundCount || 0),
+        imported_count: Number(z.importedCount || 0),
+        cached_leads: Array.isArray(z.cachedLeads) ? z.cachedLeads : [],
+        searched_at: z.searchedAt || new Date().toISOString(),
+      }));
+      const { error } = await client
+        .from('map_search_zones')
+        .upsert(rows, { onConflict: 'id' });
+      if (error) return { ok: false, key, uploaded: 0, error: error.message };
+      return { ok: true, key, uploaded: rows.length };
+    }
+
+    if (key === 'google_maps_usage' && raw && typeof raw === 'object') {
+      const entries = Object.values(raw) as any[];
+      if (entries.length === 0) return { ok: true, key, uploaded: 0 };
+      const rows = entries.map((u: any) => ({
+        month_key: String(u.monthKey || new Date().toISOString().slice(0, 7)),
+        places_pro_calls: Number(u.placesProCalls || 0),
+        places_enterprise_calls: Number(u.placesEnterpriseCalls || 0),
+        map_loads: Number(u.mapLoads || 0),
+        ext_pro_offset: Number(u.extProOffset || 0),
+        ext_enterprise_offset: Number(u.extEnterpriseOffset || 0),
+        ext_map_loads_offset: Number(u.extMapLoadsOffset || 0),
+        pro_cap: Number(u.proCap || 5000),
+        enterprise_cap: Number(u.enterpriseCap || 1000),
+        map_loads_cap: Number(u.mapLoadsCap || 10000),
+        updated_at: u.updatedAt || new Date().toISOString(),
+      }));
+      const { error } = await client
+        .from('google_maps_usage')
+        .upsert(rows, { onConflict: 'month_key' });
+      if (error) return { ok: false, key, uploaded: 0, error: error.message };
+      return { ok: true, key, uploaded: rows.length };
+    }
+
+    if (key === 'kpi_events' && Array.isArray(raw)) {
+      if (raw.length === 0) return { ok: true, key, uploaded: 0 };
+      const rows = raw.map((e: any) => ({
+        id: ensureUuid(e.id),
+        founder_id: e.founderId === 'arun' ? 'arun' : 'titas',
+        action_type: e.actionType || 'email_sent',
+        lead_id: e.leadId ? ensureUuid(e.leadId) : null,
+        lead_email: e.leadEmail || null,
+        company_name: e.companyName || null,
+        brand_id: e.brandId || 'egostix_media',
+        metadata: e.metadata || {},
+        created_at: e.createdAt || new Date().toISOString(),
+      }));
+      const { error } = await client.from('kpi_events').upsert(rows, { onConflict: 'id' });
       if (error) return { ok: false, key, uploaded: 0, error: error.message };
       return { ok: true, key, uploaded: rows.length };
     }

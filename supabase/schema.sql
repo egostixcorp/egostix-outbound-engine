@@ -79,6 +79,12 @@ create table if not exists public.leads (
   contact_channel text not null default 'email_ready' check (contact_channel in ('email_ready', 'social_dm_only')),
   crm_stage text not null default 'new' check (crm_stage in ('new', 'email_sent', 'dm_sent', 'replied', 'won', 'opted_out')),
   activities jsonb not null default '[]'::jsonb,
+  lead_source text not null default 'manual' check (lead_source in ('excel_csv', 'osm_map', 'google_maps', 'manual')),
+  google_rating double precision,
+  google_reviews_count int,
+  google_maps_uri text,
+  map_lat double precision,
+  map_lng double precision,
   import_batch_id text,
   import_file_name text,
   imported_at timestamptz,
@@ -106,6 +112,9 @@ create trigger trg_leads_updated_at
 
 create index if not exists idx_leads_brand_status
   on public.leads (brand_id, status);
+
+create index if not exists idx_leads_lead_source
+  on public.leads (brand_id, lead_source);
 
 -- 4. Automatic Follow-Up Jobs Queue
 create table if not exists public.follow_up_jobs (
@@ -372,6 +381,63 @@ alter table public.app_settings enable row level security;
 
 drop policy if exists "Team shared access app_settings" on public.app_settings;
 create policy "Team shared access app_settings" on public.app_settings
+  for all to authenticated using (true) with check (true);
+
+-- 12. Leads Map Search Zones History
+create table if not exists public.map_search_zones (
+  id uuid primary key default gen_random_uuid(),
+  brand_id text not null check (brand_id in ('exelth', 'egostix_media')),
+  area_name text,
+  source text not null default 'osm' check (source in ('osm', 'google_maps')),
+  sku_tier text,
+  keyword text,
+  category text not null,
+  shape_type text not null check (shape_type in ('circle', 'rectangle')),
+  center_lat double precision not null,
+  center_lng double precision not null,
+  radius_meters int,
+  bounds jsonb,
+  found_count int not null default 0,
+  imported_count int not null default 0,
+  cached_leads jsonb,
+  searched_at timestamptz not null default now()
+);
+
+create index if not exists idx_map_search_zones_brand
+  on public.map_search_zones (brand_id, searched_at desc);
+
+grant all on table public.map_search_zones to authenticated, service_role;
+alter table public.map_search_zones enable row level security;
+
+drop policy if exists "Team shared access map_search_zones" on public.map_search_zones;
+create policy "Team shared access map_search_zones" on public.map_search_zones
+  for all to authenticated using (true) with check (true);
+
+-- 13. Google Maps API Shared-Key SKU Usage Ledger
+create table if not exists public.google_maps_usage (
+  month_key text primary key,
+  places_pro_calls int not null default 0,
+  places_enterprise_calls int not null default 0,
+  map_loads int not null default 0,
+  ext_pro_offset int not null default 0,
+  ext_enterprise_offset int not null default 0,
+  ext_map_loads_offset int not null default 0,
+  pro_cap int not null default 5000,
+  enterprise_cap int not null default 1000,
+  map_loads_cap int not null default 10000,
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists trg_google_maps_usage_updated_at on public.google_maps_usage;
+create trigger trg_google_maps_usage_updated_at
+  before update on public.google_maps_usage
+  for each row execute function public.set_updated_at();
+
+grant all on table public.google_maps_usage to authenticated, service_role;
+alter table public.google_maps_usage enable row level security;
+
+drop policy if exists "Team shared access google_maps_usage" on public.google_maps_usage;
+create policy "Team shared access google_maps_usage" on public.google_maps_usage
   for all to authenticated using (true) with check (true);
 
 -- Refresh PostgREST schema cache so new tables are immediately visible

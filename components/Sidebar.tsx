@@ -21,6 +21,7 @@ import {
   FolderKanban,
   Flame,
   Target,
+  MapPin,
 } from 'lucide-react';
 import { BrandId, SendingAccount } from '@/lib/types';
 import { SenderProfile } from '@/lib/senders';
@@ -144,6 +145,12 @@ export default function Sidebar({
         href: '/pipeline/kanban',
         label: 'Kanban Board',
         icon: LayoutGrid,
+        isSubItem: true,
+      },
+      {
+        href: '/leads-map',
+        label: 'Leads Map',
+        icon: MapPin,
         isSubItem: true,
       },
       {

@@ -1,6 +1,11 @@
 import { Lead, CrmStage, LeadActivity, LeadActivityType } from './types';
 import { readJsonFile, writeJsonFile } from './storage/file-db';
-import { syncLeadsToSupabase, deleteAllLeadsInSupabase } from './supabase-sync';
+import {
+  syncLeadsToSupabase,
+  deleteAllLeadsInSupabase,
+  fetchLeadsFromSupabase,
+} from './supabase-sync';
+import { normalizeLegacyLeadOrigin } from './lead-source';
 
 const LEADS_FILE = 'leads.json';
 
@@ -19,7 +24,43 @@ function appendActivity(
 }
 
 export function getLeads(): Lead[] {
-  return readJsonFile<Lead[]>(LEADS_FILE, []);
+  const raw = readJsonFile<Lead[]>(LEADS_FILE, []);
+  let changed = false;
+  const normalized = raw.map((lead) => {
+    const next = normalizeLegacyLeadOrigin(lead);
+    if (
+      next.leadSource !== lead.leadSource ||
+      next.importFileName !== lead.importFileName ||
+      next.mapLat !== lead.mapLat ||
+      next.mapLng !== lead.mapLng
+    ) {
+      changed = true;
+    }
+    return next;
+  });
+  if (changed && normalized.length > 0) {
+    writeJsonFile(LEADS_FILE, normalized);
+  }
+  return normalized;
+}
+
+/**
+ * Supabase-first lead read for serverless cold starts (falls back to local JSON).
+ */
+export async function getLeadsSynced(): Promise<Lead[]> {
+  try {
+    const remote = await fetchLeadsFromSupabase();
+    if (remote !== null) {
+      const normalized = remote.map(normalizeLegacyLeadOrigin);
+      if (normalized.length > 0) {
+        writeJsonFile(LEADS_FILE, normalized);
+      }
+      return normalized;
+    }
+  } catch (err) {
+    console.warn('[leads-store] Remote fetch failed, using local cache:', err);
+  }
+  return getLeads();
 }
 
 export function updateLeadStatus(id: string, status: Lead['status'], sentAt?: string, nextTouchStage?: 1 | 2 | 3): void {
@@ -109,25 +150,44 @@ export function updateLeadByEmail(email: string, status: Lead['status'], sentAt?
   return updatedLead;
 }
 
-export function addLeads(newLeads: Lead[]): void {
-  const current = getLeads();
+function filterDeduplicatedNewLeads(current: Lead[], newLeads: Lead[]): Lead[] {
   const existingEmails = new Set(
     current.map((l) => l.email?.toLowerCase().trim()).filter(Boolean)
   );
   const existingKeys = new Set(
-    current.map((l) => `${l.companyName.toLowerCase().trim()}|${(l.website || l.phone || '').toLowerCase().trim()}`)
+    current.map(
+      (l) => `${l.companyName.toLowerCase().trim()}|${(l.website || l.phone || '').toLowerCase().trim()}`
+    )
   );
 
-  const filteredNew = newLeads.filter((l) => {
+  return newLeads.map(normalizeLegacyLeadOrigin).filter((l) => {
     const email = l.email?.toLowerCase().trim();
     if (email) return !existingEmails.has(email);
     const key = `${l.companyName.toLowerCase().trim()}|${(l.website || l.phone || '').toLowerCase().trim()}`;
     return !existingKeys.has(key);
   });
+}
 
-  const updated = [...filteredNew, ...current];
-  writeJsonFile(LEADS_FILE, updated);
+export function addLeads(newLeads: Lead[]): void {
+  const current = getLeads();
+  const filteredNew = filterDeduplicatedNewLeads(current, newLeads);
+  writeJsonFile(LEADS_FILE, [...filteredNew, ...current]);
   void syncLeadsToSupabase(filteredNew);
+}
+
+/**
+ * Inserts deduplicated leads locally and awaits Supabase persistence for serverless safety.
+ */
+export async function addLeadsSynced(newLeads: Lead[]): Promise<void> {
+  const current = await getLeadsSynced();
+  const filteredNew = filterDeduplicatedNewLeads(current, newLeads);
+  if (filteredNew.length === 0) return;
+  writeJsonFile(LEADS_FILE, [...filteredNew, ...current]);
+  try {
+    await syncLeadsToSupabase(filteredNew);
+  } catch (err) {
+    console.warn('[leads-store] Supabase sync failed in addLeadsSynced:', err);
+  }
 }
 
 export function clearLeads(): Lead[] {

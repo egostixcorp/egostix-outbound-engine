@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { useToast } from '@/components/ui/toast';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -38,6 +39,9 @@ const INITIAL_STEPS: SyncStepItem[] = [
   { key: 'sending_accounts', label: 'Sending Accounts', file: 'accounts.json', table: 'sending_accounts', status: 'pending' },
   { key: 'sent_messages', label: 'Sent History', file: 'sent-history.json', table: 'sent_messages', status: 'pending' },
   { key: 'follow_up_jobs', label: 'Follow-Up Queue', file: 'followups.json', table: 'follow_up_jobs', status: 'pending' },
+  { key: 'map_search_zones', label: 'Leads Map History', file: 'map-zones.json', table: 'map_search_zones', status: 'pending' },
+  { key: 'google_maps_usage', label: 'Google Maps Quota', file: 'google-maps-usage.json', table: 'google_maps_usage', status: 'pending' },
+  { key: 'kpi_events', label: 'KPI Funnel Events', file: 'kpi-events.json', table: 'kpi_events', status: 'pending' },
   { key: 'app_settings', label: 'Workspace Settings', file: 'settings.json', table: 'app_settings', status: 'pending' },
 ];
 
@@ -52,6 +56,7 @@ export default function SupabaseSyncModal({
   onOpenChange,
   onCompleted,
 }: SupabaseSyncModalProps) {
+  const toast = useToast();
   const [phase, setPhase] = useState<'alert' | 'syncing' | 'finished'>('alert');
   const [steps, setSteps] = useState<SyncStepItem[]>(INITIAL_STEPS);
 
@@ -109,6 +114,7 @@ export default function SupabaseSyncModal({
     }
 
     setPhase('finished');
+    toast.success('Supabase sync complete', `Finished syncing ${INITIAL_STEPS.length} tables.`);
     onCompleted?.();
   };
 

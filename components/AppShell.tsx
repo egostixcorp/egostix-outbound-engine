@@ -10,6 +10,7 @@ import Sidebar from '@/components/Sidebar';
 import BrandIcon from '@/components/BrandIcon';
 import AgentStatusBadge from '@/components/AgentStatusBadge';
 import { KpiProvider } from '@/components/KpiProvider';
+import { ToastProvider } from '@/components/ui/toast';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/overview': 'Overview Analytics',
@@ -20,6 +21,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/mailbox/followups': 'Direct Mailbox · Auto Follow-ups',
   '/pipeline': 'Pipeline & Leads',
   '/pipeline/kanban': 'Pipeline Kanban Board',
+  '/leads-map': 'Leads Map (OpenStreetMap)',
   '/campaigns': 'Email Campaigns',
   '/accounts': 'Sending Accounts & Warm-Up',
   '/normalizer': 'Data Normalizer',
@@ -199,7 +201,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5">
-          <KpiProvider>{children}</KpiProvider>
+          <ToastProvider>
+            <KpiProvider>{children}</KpiProvider>
+          </ToastProvider>
         </main>
       </div>
     </div>

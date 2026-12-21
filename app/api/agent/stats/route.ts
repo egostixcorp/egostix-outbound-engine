@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getLeads } from '@/lib/leads-store';
+import { getLeadsSynced } from '@/lib/leads-store';
 import { getSentMessages } from '@/lib/sent-store';
 import { getFollowUpJobs } from '@/lib/followup-store';
 import { readJsonFile } from '@/lib/storage/file-db';
@@ -8,7 +8,7 @@ import { recordAgentActivity } from '@/lib/agent-tracker';
 
 export async function GET(request: Request) {
   recordAgentActivity(request, '/api/agent/stats');
-  const leads = getLeads();
+  const leads = await getLeadsSynced();
   const sentMessages = getSentMessages();
   const { jobs: followUpJobs, storage } = await getFollowUpJobs();
   const folders = readJsonFile<any[]>('folders.json', []);

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getLeads, updateLeadStatus } from '@/lib/leads-store';
+import { getLeadsSynced, updateLeadStatus } from '@/lib/leads-store';
 import { generateSequence, formatHtmlEmail } from '@/lib/templates';
 import { resend, isMockKey } from '@/lib/resend';
 import { getSenderProfile } from '@/lib/senders';
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     } = await request.json();
 
     const senderProfile = getSenderProfile(sender_id);
-    let targetLeads = getLeads().filter((l) => Boolean(l.email && l.email.includes('@')));
+    let targetLeads = (await getLeadsSynced()).filter((l) => Boolean(l.email && l.email.includes('@')));
 
     if (Array.isArray(lead_ids) && lead_ids.length > 0) {
       targetLeads = targetLeads.filter((l) => lead_ids.includes(l.id));
