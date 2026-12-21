@@ -1,0 +1,75 @@
+{
+  "lastSyncedAt": "2026-12-21T07:09:28.706Z",
+  "tables": {
+    "leads": {
+      "lastSyncedAt": "2026-12-21T07:00:34.074459+00:00",
+      "localCount": 39,
+      "supabaseCount": 39,
+      "contentHash": "e8acdfa3685d63e8",
+      "uploaded": 39
+    },
+    "campaigns": {
+      "lastSyncedAt": "2026-12-21T07:00:34.973996+00:00",
+      "localCount": 1,
+      "supabaseCount": 1,
+      "contentHash": "52ff747da34b6cc4",
+      "uploaded": 1
+    },
+    "campaign_enrollments": {
+      "lastSyncedAt": "2026-12-21T07:00:35.878664+00:00",
+      "localCount": 3,
+      "supabaseCount": 3,
+      "contentHash": "de7ddd367e842c39",
+      "uploaded": 3
+    },
+    "sending_accounts": {
+      "lastSyncedAt": "2026-12-21T07:00:36.317018+00:00",
+      "localCount": 2,
+      "supabaseCount": 2,
+      "contentHash": "ab35b54c8a620cc5",
+      "uploaded": 2
+    },
+    "sent_messages": {
+      "lastSyncedAt": "2026-12-19T13:35:24.048+00:00",
+      "localCount": 43,
+      "supabaseCount": 43,
+      "contentHash": "39cc6fe7e6236da2",
+      "uploaded": 43
+    },
+    "follow_up_jobs": {
+      "lastSyncedAt": "2026-12-21T07:00:37.287734+00:00",
+      "localCount": 20,
+      "supabaseCount": 20,
+      "contentHash": "ad3682307ed9098d",
+      "uploaded": 20
+    },
+    "map_search_zones": {
+      "lastSyncedAt": "2026-12-19T15:30:29.406+00:00",
+      "localCount": 5,
+      "supabaseCount": 5,
+      "contentHash": "6a35e81d1b9f61ab",
+      "uploaded": 5
+    },
+    "google_maps_usage": {
+      "lastSyncedAt": "2026-12-21T07:00:38.571169+00:00",
+      "localCount": 1,
+      "supabaseCount": 1,
+      "contentHash": "94ec69cc07537218",
+      "uploaded": 1
+    },
+    "kpi_events": {
+      "lastSyncedAt": "2026-12-21T07:09:28.706Z",
+      "localCount": 0,
+      "supabaseCount": 0,
+      "contentHash": "74234e98afe7498f",
+      "uploaded": 0
+    },
+    "app_settings": {
+      "lastSyncedAt": "2026-12-21T07:00:39.252024+00:00",
+      "localCount": 1,
+      "supabaseCount": 1,
+      "contentHash": "329c8c37f59a7f94",
+      "uploaded": 1
+    }
+  }
+}

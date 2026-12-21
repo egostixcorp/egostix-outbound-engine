@@ -512,7 +512,7 @@
     "senderFounder": "arun"
   },
   {
-    "id": "01a25462-991f-7f2f-b154-e57220189aa0",
+    "id": "4497a4e3-fec0-4c31-84b8-15cccd4bd3dd",
     "resendId": "01a25462-991f-7f2f-b154-e57220189aa0",
     "from": "Arun Roy from Egostix Media <arun@outreach.egostix.com>",
     "to": [
@@ -523,7 +523,7 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-12-08 06:41:17.720000+00",
+    "sentAt": "2026-12-08T06:41:17.72+00:00",
     "brandId": "egostix_media",
     "senderFounder": "arun"
   },
@@ -544,7 +544,7 @@
     "senderFounder": "arun"
   },
   {
-    "id": "01a25451-d8c2-78dc-a56c-70f412f400d1",
+    "id": "5ab37637-4223-40c9-8754-4b19669935d7",
     "resendId": "01a25451-d8c2-78dc-a56c-70f412f400d1",
     "from": "Titas Ghosh from Egostix Media <arun@outreach.egostix.com>",
     "to": [
@@ -555,12 +555,12 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-12-08 06:22:59.893000+00",
+    "sentAt": "2026-12-08T06:22:59.893+00:00",
     "brandId": "egostix_media",
     "senderFounder": "arun"
   },
   {
-    "id": "01a250a5-6551-7983-81ab-41b533f2cec2",
+    "id": "b1f04fed-2cbd-4c4d-8191-53f15aecdc11",
     "resendId": "01a250a5-6551-7983-81ab-41b533f2cec2",
     "from": "Titas from Egostix Media <titas@outreach.egostix.com>",
     "to": [
@@ -571,12 +571,12 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-12-07 13:15:46.534000+00",
+    "sentAt": "2026-12-07T13:15:46.534+00:00",
     "brandId": "egostix_media",
     "senderFounder": "titas"
   },
   {
-    "id": "01a250a3-e339-7a2e-8287-5cb00904c22a",
+    "id": "9ec53769-9b0f-4e54-86a1-3ed1f7c2700e",
     "resendId": "01a250a3-e339-7a2e-8287-5cb00904c22a",
     "from": "Titas from Egostix Media <titas@outreach.egostix.com>",
     "to": [
@@ -587,12 +587,12 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-12-07 13:14:07.797000+00",
+    "sentAt": "2026-12-07T13:14:07.797+00:00",
     "brandId": "egostix_media",
     "senderFounder": "titas"
   },
   {
-    "id": "01a24f4e-145b-72f0-937c-300a42e323a7",
+    "id": "ef054ef9-68bd-4060-843b-397dfaa8a5e2",
     "resendId": "01a24f4e-145b-72f0-937c-300a42e323a7",
     "from": "Arun Roy from Egostix Media <arun@outreach.egostix.com>",
     "to": [
@@ -603,12 +603,12 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-12-07 07:00:46.964000+00",
+    "sentAt": "2026-12-07T07:00:46.964+00:00",
     "brandId": "egostix_media",
     "senderFounder": "arun"
   },
   {
-    "id": "01a21dd1-4e59-77d3-879b-162ee2301446",
+    "id": "58c01a32-df4f-464e-8a09-6c4cec92848f",
     "resendId": "01a21dd1-4e59-77d3-879b-162ee2301446",
     "from": "Titas from Egostix Media <titas@outreach.egostix.com>",
     "to": [
@@ -619,12 +619,12 @@
     "body": "",
     "format": "html",
     "status": "failed",
-    "sentAt": "2026-11-27 16:23:06.211000+00",
+    "sentAt": "2026-11-27T16:23:06.211+00:00",
     "brandId": "egostix_media",
     "senderFounder": "titas"
   },
   {
-    "id": "01a21dbd-1c60-76f1-94b2-4ae743025a90",
+    "id": "30b504a9-1f60-4ec9-8f7c-9b891ee1aeec",
     "resendId": "01a21dbd-1c60-76f1-94b2-4ae743025a90",
     "from": "Titas <titas@outreach.egostix.com>",
     "to": [
@@ -635,12 +635,12 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-11-27 16:01:02.711000+00",
+    "sentAt": "2026-11-27T16:01:02.711+00:00",
     "brandId": "egostix_media",
     "senderFounder": "titas"
   },
   {
-    "id": "01a21dbb-9472-71f6-8865-3cd531d03f52",
+    "id": "2e1a30b0-639b-4d57-8265-68700b51afad",
     "resendId": "01a21dbb-9472-71f6-8865-3cd531d03f52",
     "from": "Titas <titas@outreach.egostix.com>",
     "to": [
@@ -651,12 +651,12 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-11-27 15:59:22.339000+00",
+    "sentAt": "2026-11-27T15:59:22.339+00:00",
     "brandId": "egostix_media",
     "senderFounder": "titas"
   },
   {
-    "id": "01a21da6-7933-7b74-aa5d-37f83514f498",
+    "id": "c8ff20e7-7b9b-4eae-8a6a-b7208367a067",
     "resendId": "01a21da6-7933-7b74-aa5d-37f83514f498",
     "from": "Egostix Test <onboarding@resend.dev>",
     "to": [
@@ -667,12 +667,12 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-11-27 15:36:19.199000+00",
+    "sentAt": "2026-11-27T15:36:19.199+00:00",
     "brandId": "sandbox",
     "senderFounder": "titas"
   },
   {
-    "id": "01a21d9b-a4dd-79a9-9864-1dfeee490db8",
+    "id": "d67747e2-2555-4bde-8b85-44f10fe7f007",
     "resendId": "01a21d9b-a4dd-79a9-9864-1dfeee490db8",
     "from": "onboarding@resend.dev",
     "to": [
@@ -683,7 +683,7 @@
     "body": "",
     "format": "html",
     "status": "delivered",
-    "sentAt": "2026-11-27 15:24:29.400000+00",
+    "sentAt": "2026-11-27T15:24:29.4+00:00",
     "brandId": "sandbox",
     "senderFounder": "titas"
   }

@@ -23,6 +23,8 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import SupabaseSyncModal from '@/components/SupabaseSyncModal';
+import SyncTableInspectorDialog from '@/components/SyncTableInspectorDialog';
+import type { SyncComparisonItem, SyncTableKey } from '@/lib/supabase-full-sync';
 
 type SettingsSection =
   | 'cloud'
@@ -95,6 +97,32 @@ export default function SettingsView() {
   const [isRunningFollowUps, setIsRunningFollowUps] = useState(false);
   const [followUpMessage, setFollowUpMessage] = useState<string | null>(null);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const [inspectTableKey, setInspectTableKey] = useState<SyncTableKey | null>(null);
+  const [syncAudit, setSyncAudit] = useState<{
+    connected: boolean;
+    lastSyncedAt: string | null;
+    comparison: SyncComparisonItem[];
+  } | null>(null);
+  const [loadingSyncAudit, setLoadingSyncAudit] = useState(false);
+
+  const loadSyncAudit = async () => {
+    setLoadingSyncAudit(true);
+    try {
+      const res = await fetch('/api/system/sync-supabase');
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setSyncAudit({
+          connected: Boolean(data.connected),
+          lastSyncedAt: data.lastSyncedAt || null,
+          comparison: Array.isArray(data.comparison) ? data.comparison : [],
+        });
+      }
+    } catch {
+      // Non-fatal audit fallback
+    } finally {
+      setLoadingSyncAudit(false);
+    }
+  };
 
   const loadFollowUpStatus = async () => {
     try {
@@ -112,6 +140,7 @@ export default function SettingsView() {
 
   useEffect(() => {
     void loadFollowUpStatus();
+    void loadSyncAudit();
   }, []);
 
   const savePartial = async (updates: Partial<AppSettings>, label = 'Settings saved') => {
@@ -315,25 +344,104 @@ export default function SettingsView() {
                 }
               />
 
-              <div className="py-3.5 border-b border-[#f1f5f9] flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#0f172a]">
-                    Full Local → Supabase Sync
+              <div className="py-3.5 border-b border-[#f1f5f9] space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-semibold text-[#0f172a]">
+                        Full Local → Supabase Sync
+                      </span>
+                      {syncAudit && (() => {
+                        const changedCount = syncAudit.comparison.filter((c) => c.needsSync).length;
+                        return changedCount === 0 ? (
+                          <Badge
+                            variant="outline"
+                            className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]"
+                          >
+                            All {syncAudit.comparison.length} in sync
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="bg-amber-50 text-amber-800 border-amber-200 text-[10px]"
+                          >
+                            {changedCount} table{changedCount === 1 ? '' : 's'} changed
+                          </Badge>
+                        );
+                      })()}
+                    </div>
+                    <div className="text-[11px] text-[#64748b] flex items-center gap-2 flex-wrap">
+                      <span>Upload local data/*.json changes selectively or in full.</span>
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#475569]">
+                        <Clock className="w-3 h-3" />
+                        {syncAudit?.lastSyncedAt
+                          ? `Last synced: ${new Date(syncAudit.lastSyncedAt).toLocaleString([], {
+                              month: 'short',
+                              day: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}`
+                          : 'Never synced yet'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-[11px] text-[#64748b]">
-                    Upload all local data/*.json tables step-by-step to Supabase Postgres.
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => void loadSyncAudit()}
+                      disabled={loadingSyncAudit}
+                      title="Refresh Local vs. Supabase comparison"
+                      aria-label="Refresh sync comparison"
+                      className="h-8 w-8"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 text-[#64748b] ${loadingSyncAudit ? 'animate-spin' : ''}`}
+                      />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="whitespace-nowrap shrink-0"
+                      onClick={() => setSyncModalOpen(true)}
+                    >
+                      <CloudUpload className="w-3.5 h-3.5 text-[#2563eb] mr-1.5" />
+                      {syncAudit && syncAudit.comparison.some((c) => c.needsSync)
+                        ? `Sync Changed (${syncAudit.comparison.filter((c) => c.needsSync).length})`
+                        : 'Compare & Sync'}
+                    </Button>
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="whitespace-nowrap shrink-0"
-                  onClick={() => setSyncModalOpen(true)}
-                >
-                  <CloudUpload className="w-3.5 h-3.5 text-[#2563eb] mr-1.5" />
-                  Sync to Supabase
-                </Button>
+
+                {syncAudit && syncAudit.comparison.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {syncAudit.comparison.map((c) => (
+                      <button
+                        key={c.key}
+                        type="button"
+                        onClick={() => setInspectTableKey(c.key)}
+                        title="Click to compare Local vs. Supabase rows"
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+                          c.needsSync
+                            ? 'border-amber-200 bg-amber-50/80 text-amber-900 hover:bg-amber-100/80'
+                            : 'border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100/70'
+                        }`}
+                      >
+                        <span>{c.label}</span>
+                        <span
+                          className={`font-mono text-[9px] ${
+                            c.needsSync ? 'text-amber-700' : 'text-emerald-700'
+                          }`}
+                        >
+                          ({c.localCount}
+                          {c.needsSync && c.delta > 0 ? ` · +${c.delta}` : ''})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="pt-1 flex items-center justify-between gap-4">
@@ -666,7 +774,21 @@ export default function SettingsView() {
         </div>
       </div>
 
-      <SupabaseSyncModal open={syncModalOpen} onOpenChange={setSyncModalOpen} />
+      <SupabaseSyncModal
+        open={syncModalOpen}
+        onOpenChange={setSyncModalOpen}
+        onCompleted={() => void loadSyncAudit()}
+        onInspectTable={(key) => setInspectTableKey(key)}
+      />
+
+      <SyncTableInspectorDialog
+        tableKey={inspectTableKey}
+        open={inspectTableKey !== null}
+        onOpenChange={(o) => {
+          if (!o) setInspectTableKey(null);
+        }}
+        onSynced={() => void loadSyncAudit()}
+      />
     </div>
   );
 }
