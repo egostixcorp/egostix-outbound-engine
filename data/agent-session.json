@@ -2,10 +2,28 @@
   "agent": "antigravity",
   "source": "api",
   "detectionMethod": "env",
-  "lastEndpoint": "/api/agent/leads",
-  "lastSeenAt": "2026-12-19T15:32:05.964Z",
+  "lastEndpoint": "/api/agent/templates",
+  "lastSeenAt": "2026-12-21T07:13:17.591Z",
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
   "recentTraces": [
+    {
+      "id": "3b92ac50-5289-4edc-b93b-1dab7f816bc2",
+      "agent": "antigravity",
+      "label": "Antigravity",
+      "iconPath": "/images/agents/antigravity.png",
+      "endpoint": "/api/agent/templates",
+      "detectionMethod": "env",
+      "timestamp": "2026-12-21T07:13:17.591Z"
+    },
+    {
+      "id": "f36e425f-0d11-4cda-86da-fa860894930c",
+      "agent": "antigravity",
+      "label": "Antigravity",
+      "iconPath": "/images/agents/antigravity.png",
+      "endpoint": "/api/agent/templates",
+      "detectionMethod": "env",
+      "timestamp": "2026-12-21T07:13:17.548Z"
+    },
     {
       "id": "ef5600d3-747c-49ea-bb87-c687c3cc8600",
       "agent": "antigravity",
@@ -59,24 +77,6 @@
       "endpoint": "/api/agent/templates",
       "detectionMethod": "env",
       "timestamp": "2026-12-19T13:46:44.459Z"
-    },
-    {
-      "id": "abd445a7-c3b9-46a4-9518-7c04b3eeb6b4",
-      "agent": "antigravity",
-      "label": "Antigravity",
-      "iconPath": "/images/agents/antigravity.png",
-      "endpoint": "/api/agent/stats",
-      "detectionMethod": "env",
-      "timestamp": "2026-12-19T13:46:44.025Z"
-    },
-    {
-      "id": "512580fb-3456-411e-a1b1-117b513b2e64",
-      "agent": "antigravity",
-      "label": "Antigravity",
-      "iconPath": "/images/agents/antigravity.png",
-      "endpoint": "/api/agent/templates",
-      "detectionMethod": "env",
-      "timestamp": "2026-12-19T13:46:43.989Z"
     }
   ]
 }

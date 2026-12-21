@@ -1,39 +1,39 @@
 {
-  "lastSyncedAt": "2026-12-21T07:09:28.706Z",
+  "lastSyncedAt": "2026-12-21T07:16:38.358Z",
   "tables": {
     "leads": {
-      "lastSyncedAt": "2026-12-21T07:00:34.074459+00:00",
+      "lastSyncedAt": "2026-12-21T07:16:32.342Z",
       "localCount": 39,
       "supabaseCount": 39,
-      "contentHash": "e8acdfa3685d63e8",
+      "contentHash": "4b2bc63c327c9ab4",
       "uploaded": 39
     },
     "campaigns": {
-      "lastSyncedAt": "2026-12-21T07:00:34.973996+00:00",
+      "lastSyncedAt": "2026-12-21T07:16:33.780Z",
       "localCount": 1,
       "supabaseCount": 1,
-      "contentHash": "52ff747da34b6cc4",
+      "contentHash": "cff41f3ecef20737",
       "uploaded": 1
     },
     "campaign_enrollments": {
-      "lastSyncedAt": "2026-12-21T07:00:35.878664+00:00",
+      "lastSyncedAt": "2026-12-21T07:16:34.892Z",
       "localCount": 3,
       "supabaseCount": 3,
-      "contentHash": "de7ddd367e842c39",
+      "contentHash": "1cc089074d7bed4a",
       "uploaded": 3
     },
     "sending_accounts": {
-      "lastSyncedAt": "2026-12-21T07:00:36.317018+00:00",
+      "lastSyncedAt": "2026-12-21T07:16:35.831Z",
       "localCount": 2,
       "supabaseCount": 2,
-      "contentHash": "ab35b54c8a620cc5",
+      "contentHash": "37481572dc411f44",
       "uploaded": 2
     },
     "sent_messages": {
-      "lastSyncedAt": "2026-12-19T13:35:24.048+00:00",
+      "lastSyncedAt": "2026-12-21T07:16:38.358Z",
       "localCount": 43,
       "supabaseCount": 43,
-      "contentHash": "39cc6fe7e6236da2",
+      "contentHash": "ceeac0870a769912",
       "uploaded": 43
     },
     "follow_up_jobs": {
@@ -70,6 +70,20 @@
       "supabaseCount": 1,
       "contentHash": "329c8c37f59a7f94",
       "uploaded": 1
+    },
+    "campaign_folders": {
+      "lastSyncedAt": "2026-12-21T07:16:29.905Z",
+      "localCount": 6,
+      "supabaseCount": 7,
+      "contentHash": "65b20a10d4c42851",
+      "uploaded": 6
+    },
+    "sequence_templates": {
+      "lastSyncedAt": "2026-12-21T07:16:30.898Z",
+      "localCount": 18,
+      "supabaseCount": 19,
+      "contentHash": "4edb4a8fb32e2c03",
+      "uploaded": 18
     }
   }
 }
