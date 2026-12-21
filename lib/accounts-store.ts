@@ -240,27 +240,43 @@ export async function syncAccountsWithResendDomains(): Promise<{
 
   const local = await listAccounts();
   const now = new Date().toISOString();
+  let anyChanged = false;
+  const changedAccounts: SendingAccount[] = [];
+
   const updatedList = local.map((acc) => {
     if (acc.provider !== 'resend') return acc;
     const isVerified = verifiedSet.has(acc.domain.toLowerCase());
-    return {
+    const nextStatus: AccountStatus = isVerified
+      ? acc.status === 'paused'
+        ? 'active'
+        : acc.status
+      : 'paused';
+    if (acc.isVerified === isVerified && acc.status === nextStatus) {
+      return acc;
+    }
+    anyChanged = true;
+    const updatedAcc: SendingAccount = {
       ...acc,
       isVerified,
-      status: isVerified ? (acc.status === 'paused' ? 'active' : acc.status) : ('paused' as AccountStatus),
+      status: nextStatus,
       updatedAt: now,
     };
+    changedAccounts.push(updatedAcc);
+    return updatedAcc;
   });
 
-  await writeLocalAccounts(updatedList);
+  if (anyChanged) {
+    await writeLocalAccounts(updatedList);
 
-  const { client } = await resolveSupabaseForSync();
-  if (client) {
-    try {
-      await client
-        .from('sending_accounts')
-        .upsert(updatedList.map(toDbAccountRow), { onConflict: 'email' });
-    } catch {
-      // Local JSON already updated
+    const { client } = await resolveSupabaseForSync();
+    if (client && changedAccounts.length > 0) {
+      try {
+        await client
+          .from('sending_accounts')
+          .upsert(changedAccounts.map(toDbAccountRow), { onConflict: 'email' });
+      } catch {
+        // Local JSON already updated
+      }
     }
   }
 

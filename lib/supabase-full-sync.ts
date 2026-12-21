@@ -2,7 +2,11 @@ import crypto from 'crypto';
 import { ensureUuid, resolveSupabaseForSync } from './supabase-sync';
 import { getSettings, toDbSettingsRow } from './settings-store';
 import { inferLeadSource } from './lead-source';
-import { readJsonFileAsync, writeJsonFileAsync } from './storage/file-db';
+import {
+  readJsonFileAsync,
+  stripVolatileTimestamps,
+  writeJsonFileAsync,
+} from './storage/file-db';
 
 const SYNC_HISTORY_FILE = 'sync-history.json';
 
@@ -135,7 +139,7 @@ async function writeSyncHistory(history: SyncHistoryStore): Promise<void> {
 function hashPayload(payload: unknown): string {
   return crypto
     .createHash('sha256')
-    .update(JSON.stringify(payload ?? null))
+    .update(JSON.stringify(stripVolatileTimestamps(payload) ?? null))
     .digest('hex')
     .slice(0, 16);
 }
