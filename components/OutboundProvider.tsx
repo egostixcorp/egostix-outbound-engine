@@ -58,7 +58,7 @@ const OutboundContext = createContext<OutboundContextValue | null>(null);
 
 export function OutboundProvider({ children }: { children: React.ReactNode }) {
   const [activeBrand, setActiveBrandState] = useState<BrandId>('egostix_media');
-  const [selectedSenderId, setSelectedSenderId] = useState<'arun' | 'titas'>('titas');
+  const [selectedSenderId, setSelectedSenderIdState] = useState<'arun' | 'titas'>('titas');
   const [customPrefix, setCustomPrefixState] = useState<string>('titas');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
 
@@ -111,6 +111,20 @@ export function OutboundProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem('egostix_custom_prefix', prefix);
     } catch {}
+  };
+
+  const setSelectedSenderId = (id: 'arun' | 'titas') => {
+    setSelectedSenderIdState(id);
+    setCustomPrefixState((prev) => {
+      const cleaned = prev.trim().toLowerCase();
+      if (!cleaned || cleaned === 'arun' || cleaned === 'titas') {
+        try {
+          localStorage.setItem('egostix_custom_prefix', id);
+        } catch {}
+        return id;
+      }
+      return prev;
+    });
   };
 
   const refreshQuotaStats = useCallback(async () => {

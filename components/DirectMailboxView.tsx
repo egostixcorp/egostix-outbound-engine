@@ -24,6 +24,7 @@ import {
   interpolateTemplateVariables,
 } from '@/lib/template-store';
 import { getBrandConfig, buildCustomFromAddress } from '@/lib/brands';
+import { buildAlignedFromIdentity, resolveFounderFromEmail } from '@/lib/senders';
 import { useOutbound } from '@/components/OutboundProvider';
 import MailboxSubRail from '@/components/mailbox/MailboxSubRail';
 import MailboxPreview from '@/components/mailbox/MailboxPreview';
@@ -40,6 +41,7 @@ export default function DirectMailboxView({
 }) {
   const {
     selectedSender,
+    setSelectedSenderId,
     activeBrand,
     customPrefix,
     leads,
@@ -124,16 +126,31 @@ export default function DirectMailboxView({
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (verifiedAccounts.length === 0) return;
+    const matched = verifiedAccounts.find(
+      (a) => resolveFounderFromEmail(a.email) === selectedSender.id
+    );
+    if (matched) {
+      setSelectedAccountId(matched.id);
+    }
+  }, [verifiedAccounts, selectedSender.id]);
+
   const selectedAccount = verifiedAccounts.find((a) => a.id === selectedAccountId) || verifiedAccounts[0];
 
   const brandConfig = getBrandConfig(activeBrand);
   const customFrom = buildCustomFromAddress(activeBrand, selectedSender.name, customPrefix);
+  const alignedIdentity = buildAlignedFromIdentity({
+    accountEmail: selectedAccount?.email,
+    fallbackSenderId: selectedSender.id,
+    fallbackFormatted: customFrom.formatted,
+    fallbackReplyTo:
+      brandConfig.senders[selectedSender.id]?.replyTo || selectedSender.replyToEmail,
+  });
   const activeFromEmail = useSandboxFrom
     ? 'Egostix Test <onboarding@resend.dev>'
-    : selectedAccount
-      ? `${selectedSender.name} <${selectedAccount.email}>`
-      : customFrom.formatted;
-  const activeReplyTo = brandConfig.senders[selectedSender.id]?.replyTo || selectedSender.replyToEmail;
+    : alignedIdentity.fromHeader;
+  const activeReplyTo = alignedIdentity.replyTo;
 
   const templateList: SequenceTemplateItem[] = Object.values(templates);
   const brandFolders = folders.filter((f) => f.brandId === templateBrandTab);
@@ -292,7 +309,7 @@ export default function DirectMailboxView({
           bcc: bccInput ? bccInput.split(',').map((s) => s.trim()).filter(Boolean) : [],
           format: 'plain',
           brandId: overrideToSandbox || useSandboxFrom ? 'sandbox' : activeBrand,
-          senderFounder: selectedSender.id,
+          senderFounder: alignedIdentity.senderProfile.id,
           autoFollowUp,
         }),
       });
@@ -557,7 +574,13 @@ export default function DirectMailboxView({
                       {!useSandboxFrom && verifiedAccounts.length > 0 ? (
                         <select
                           value={selectedAccount?.id || ''}
-                          onChange={(e) => setSelectedAccountId(e.target.value)}
+                          onChange={(e) => {
+                            const nextId = e.target.value;
+                            setSelectedAccountId(nextId);
+                            const chosen = verifiedAccounts.find((a) => a.id === nextId);
+                            const founder = resolveFounderFromEmail(chosen?.email);
+                            if (founder) setSelectedSenderId(founder);
+                          }}
                           className="h-7 rounded border border-[#e2e8f0] bg-white px-2 font-mono text-[11px] font-semibold text-[#0f172a] max-w-[280px] truncate"
                         >
                           {verifiedAccounts.map((acc) => (

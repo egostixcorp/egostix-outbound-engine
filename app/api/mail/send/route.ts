@@ -4,6 +4,7 @@ import { addSentMessage } from '@/lib/sent-store';
 import { updateLeadByEmail } from '@/lib/leads-store';
 import { scheduleFollowUpsForEmail } from '@/lib/followup-store';
 import { DirectEmailMessage } from '@/lib/types';
+import { detectFounderAliasMismatch } from '@/lib/senders';
 
 export async function POST(request: Request) {
   try {
@@ -35,6 +36,11 @@ export async function POST(request: Request) {
 
     if (!content?.trim()) {
       return NextResponse.json({ error: 'Email body content cannot be empty.' }, { status: 400 });
+    }
+
+    const mismatchError = detectFounderAliasMismatch(String(from || ''));
+    if (mismatchError) {
+      return NextResponse.json({ error: mismatchError }, { status: 400 });
     }
 
     // Build payload for Resend
