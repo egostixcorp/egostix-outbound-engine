@@ -8,9 +8,13 @@ import {
   AlertCircle,
   FlaskConical,
   Search,
+  Calendar as CalendarIcon,
+  X,
 } from 'lucide-react';
 import { DirectEmailMessage } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Calendar, DateRange } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 function toPlainPreview(body?: string): string {
   if (!body) return '';
@@ -31,11 +35,71 @@ export default function SentDispatchesTable({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'delivered' | 'sent' | 'failed' | 'simulated'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [datePreset, setDatePreset] = useState<'all' | 'today' | '7d' | '30d' | 'custom'>('all');
+  const [dateRange, setDateRange] = useState<DateRange>({});
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
+  const applyPreset = (preset: 'all' | 'today' | '7d' | '30d') => {
+    setDatePreset(preset);
+    if (preset === 'all') {
+      setDateRange({});
+      setCalendarOpen(false);
+      return;
+    }
+    const now = new Date();
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const start = new Date(end);
+    if (preset === '7d') start.setDate(start.getDate() - 6);
+    if (preset === '30d') start.setDate(start.getDate() - 29);
+    setDateRange({ from: start, to: end });
+    setCalendarOpen(false);
+  };
+
+  const dateLabel = useMemo(() => {
+    if (datePreset === 'today') return 'Today';
+    if (datePreset === '7d') return 'Last 7 Days';
+    if (datePreset === '30d') return 'Last 30 Days';
+    if (!dateRange.from) return 'All Dates';
+    const fmt = (d: Date) =>
+      d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    if (!dateRange.to || dateRange.from.getTime() === dateRange.to.getTime()) {
+      return fmt(dateRange.from);
+    }
+    return `${dateRange.from.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${dateRange.to.toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+  }, [datePreset, dateRange]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
+    const startMs = dateRange.from
+      ? new Date(
+          dateRange.from.getFullYear(),
+          dateRange.from.getMonth(),
+          dateRange.from.getDate(),
+          0,
+          0,
+          0,
+          0
+        ).getTime()
+      : null;
+    const endDate = dateRange.to || dateRange.from;
+    const endMs = endDate
+      ? new Date(
+          endDate.getFullYear(),
+          endDate.getMonth(),
+          endDate.getDate(),
+          23,
+          59,
+          59,
+          999
+        ).getTime()
+      : null;
+
     return sentHistory.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (startMs !== null && endMs !== null) {
+        const sentMs = new Date(item.sentAt).getTime();
+        if (Number.isNaN(sentMs) || sentMs < startMs || sentMs > endMs) return false;
+      }
       if (q) {
         const hit =
           item.to.join(', ').toLowerCase().includes(q) ||
@@ -46,7 +110,7 @@ export default function SentDispatchesTable({
       }
       return true;
     });
-  }, [sentHistory, statusFilter, searchQuery]);
+  }, [sentHistory, statusFilter, searchQuery, dateRange]);
 
   return (
     <div className="bg-white rounded-xl border border-[#e2e8f0] shadow-xs overflow-hidden">
@@ -78,21 +142,96 @@ export default function SentDispatchesTable({
             />
           </div>
 
-          <div className="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-[#e2e8f0] text-[10px]">
-            {(['all', 'delivered', 'sent', 'failed', 'simulated'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-2 py-0.5 rounded font-semibold uppercase cursor-pointer transition-colors ${
-                  statusFilter === st
-                    ? 'bg-[#0f172a] text-white'
-                    : 'text-[#64748b] hover:text-[#0f172a]'
-                }`}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Date & Calendar Range Popover */}
+            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={`h-7 inline-flex items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                    dateRange.from
+                      ? 'bg-[#0f172a] border-[#0f172a] text-white'
+                      : 'bg-white border-[#e2e8f0] text-[#334155] hover:bg-slate-50'
+                  }`}
+                >
+                  <CalendarIcon className="w-3 h-3 shrink-0" />
+                  <span className="whitespace-nowrap">{dateLabel}</span>
+                  {dateRange.from && (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Clear date filter"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        applyPreset('all');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.stopPropagation();
+                          applyPreset('all');
+                        }
+                      }}
+                      className="ml-0.5 rounded-full p-0.5 hover:bg-white/20"
+                    >
+                      <X className="w-2.5 h-2.5" />
+                    </span>
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-auto max-w-[calc(100vw-2rem)] p-3 space-y-2.5"
               >
-                {st}
-              </button>
-            ))}
+                <div className="flex flex-wrap items-center gap-1 pb-2 border-b border-[#f1f5f9]">
+                  {(
+                    [
+                      { id: 'all', label: 'All Dates' },
+                      { id: 'today', label: 'Today' },
+                      { id: '7d', label: 'Last 7d' },
+                      { id: '30d', label: 'Last 30d' },
+                    ] as const
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => applyPreset(p.id)}
+                      className={`px-2 py-1 rounded text-[10px] font-semibold transition-colors ${
+                        datePreset === p.id
+                          ? 'bg-[#0f172a] text-white'
+                          : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <Calendar
+                  mode="range"
+                  selected={dateRange}
+                  onSelect={(next: DateRange) => {
+                    setDatePreset('custom');
+                    setDateRange(next || {});
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+
+            <div className="inline-flex items-center gap-1 bg-white p-0.5 rounded-lg border border-[#e2e8f0] text-[10px]">
+              {(['all', 'delivered', 'sent', 'failed', 'simulated'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2 py-0.5 rounded font-semibold uppercase cursor-pointer transition-colors ${
+                    statusFilter === st
+                      ? 'bg-[#0f172a] text-white'
+                      : 'text-[#64748b] hover:text-[#0f172a]'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
