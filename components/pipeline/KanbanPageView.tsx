@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, Table2, RotateCcw, MapPin, Zap, FileSpreadsheet, Compass, Globe } from 'lucide-react';
+import { Search, Table2, RotateCcw, MapPin, Zap, FileSpreadsheet, Compass, Globe, Folder } from 'lucide-react';
 import { useOutbound } from '@/components/OutboundProvider';
 import { inferLeadSource } from '@/lib/lead-source';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -77,7 +77,9 @@ export default function KanbanPageView() {
   const { leads, loadingLeads, brandFilter, setBrandFilter, updateLead, markLeadReplied } = useOutbound();
 
   const [search, setSearch] = useState('');
-  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps'>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<
+    'ALL' | 'excel_csv' | 'osm_map' | 'google_maps' | 'manual'
+  >('ALL');
   const [localityFilter, setLocalityFilter] = useState('ALL');
   const [signalFilter, setSignalFilter] = useState('ALL');
   const [profileLeadId, setProfileLeadId] = useState<string | null>(null);
@@ -270,13 +272,22 @@ export default function KanbanPageView() {
         </div>
 
         <div className="p-3 sm:p-3.5 space-y-2.5">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#f8fafc] p-1 rounded-lg border border-[#e2e8f0]">
+          <div
+            className={`grid grid-cols-2 ${
+              brandScopedLeads.some((l) => inferLeadSource(l) === 'manual')
+                ? 'sm:grid-cols-5'
+                : 'sm:grid-cols-4'
+            } gap-1.5 bg-[#f8fafc] p-1 rounded-lg border border-[#e2e8f0]`}
+          >
             {(
               [
                 { id: 'ALL', label: 'All Origins', icon: Table2, activeClass: 'bg-[#0f172a] text-white' },
                 { id: 'excel_csv', label: 'Excel / CSV', icon: FileSpreadsheet, activeClass: 'bg-emerald-700 text-white' },
                 { id: 'osm_map', label: 'OpenStreetMap', icon: Compass, activeClass: 'bg-indigo-700 text-white' },
                 { id: 'google_maps', label: 'Google Maps', icon: Globe, activeClass: 'bg-amber-700 text-white' },
+                ...(brandScopedLeads.some((l) => inferLeadSource(l) === 'manual')
+                  ? [{ id: 'manual' as const, label: 'Manual', icon: Folder, activeClass: 'bg-slate-700 text-white' }]
+                  : []),
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;

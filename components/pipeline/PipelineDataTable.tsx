@@ -194,24 +194,25 @@ export default function PipelineDataTable({
     };
   }, []);
   const [activeSheet, setActiveSheet] = useState<string>('ALL');
-  const [sourceFilter, setSourceFilter] = useState<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps'>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<
+    'ALL' | 'excel_csv' | 'osm_map' | 'google_maps' | 'manual'
+  >('ALL');
   const [activeBatch, setActiveBatch] = useState<string>('ALL');
   const [channelFilter, setChannelFilter] = useState<'ALL' | 'email_ready' | 'social_dm_only'>('ALL');
   const [localityFilter, setLocalityFilter] = useState<string>('ALL');
   const [signalFilter, setSignalFilter] = useState<string>('ALL');
 
   const sourceCounts = useMemo(() => {
-    const counts: Record<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps', number> = {
+    const counts: Record<'ALL' | 'excel_csv' | 'osm_map' | 'google_maps' | 'manual', number> = {
       ALL: leads.length,
       excel_csv: 0,
       osm_map: 0,
       google_maps: 0,
+      manual: 0,
     };
     for (const l of leads) {
       const origin = inferLeadSource(l);
-      if (origin === 'excel_csv' || origin === 'osm_map' || origin === 'google_maps') {
-        counts[origin]++;
-      }
+      counts[origin]++;
     }
     return counts;
   }, [leads]);
@@ -459,6 +460,92 @@ export default function PipelineDataTable({
       }));
 
       return [selectCol, ...dynamicCols, statusCol];
+    }
+
+    if (viewMode === 'excel') {
+      const flatExcelCols: ColumnDef<Lead>[] = [
+        {
+          accessorKey: 'companyName',
+          header: 'Company',
+          cell: ({ row }) => (
+            <span className="font-semibold text-[#0f172a] block max-w-[190px] truncate">
+              {cleanCompanyName(row.original.companyName)}
+            </span>
+          ),
+        },
+        {
+          accessorKey: 'founderName',
+          header: 'Founder',
+          cell: ({ row }) => (
+            <span className="text-[#334155] block max-w-[130px] truncate">
+              {row.original.founderName || '—'}
+            </span>
+          ),
+        },
+        {
+          accessorKey: 'email',
+          header: 'Email',
+          cell: ({ row }) => (
+            <span className="font-mono text-[11px] text-[#0f172a] block max-w-[180px] truncate">
+              {row.original.email || '—'}
+            </span>
+          ),
+        },
+        {
+          accessorKey: 'phone',
+          header: 'Phone',
+          cell: ({ row }) => (
+            <span className="font-mono text-[11px] text-[#334155] whitespace-nowrap">
+              {row.original.phone || '—'}
+            </span>
+          ),
+        },
+        {
+          id: 'excelLocality',
+          accessorFn: (row) => resolveLeadLocality(row),
+          header: 'Locality',
+          cell: ({ getValue }) => (
+            <span className="text-[11px] text-[#475569] block max-w-[150px] truncate">
+              {String(getValue() || '—')}
+            </span>
+          ),
+        },
+        {
+          id: 'excelCategory',
+          accessorFn: (row) => row.rawCategory || row.sheetName || row.industry,
+          header: 'Category',
+          cell: ({ getValue }) => (
+            <span className="text-[11px] text-[#475569] whitespace-nowrap">
+              {String(getValue() || '—')}
+            </span>
+          ),
+        },
+        {
+          id: 'excelOrigin',
+          accessorFn: (row) => getLeadOriginMeta(row).shortLabel,
+          header: 'Source',
+          cell: ({ row }) => {
+            const meta = getLeadOriginMeta(row.original);
+            return (
+              <span
+                className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+              >
+                {meta.shortLabel}
+              </span>
+            );
+          },
+        },
+        {
+          accessorKey: 'score',
+          header: 'Score',
+          cell: ({ row }) => (
+            <span className="font-mono text-[11px] font-semibold text-[#0f172a]">
+              {row.original.score}
+            </span>
+          ),
+        },
+      ];
+      return [selectCol, ...flatExcelCols, statusCol];
     }
 
     // Compact Pipeline View columns
@@ -808,7 +895,9 @@ export default function PipelineDataTable({
           <div
             role="tablist"
             aria-label="Filter leads by discovery origin"
-            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#f8fafc] p-1 rounded-lg border border-[#e2e8f0]"
+            className={`grid grid-cols-2 ${
+              sourceCounts.manual > 0 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'
+            } gap-1.5 bg-[#f8fafc] p-1 rounded-lg border border-[#e2e8f0]`}
           >
             {(
               [
@@ -840,6 +929,17 @@ export default function PipelineDataTable({
                   icon: Globe,
                   activeClass: 'bg-amber-700 text-white border-amber-700',
                 },
+                ...(sourceCounts.manual > 0
+                  ? [
+                      {
+                        id: 'manual' as const,
+                        label: 'Manual',
+                        count: sourceCounts.manual,
+                        icon: Folder,
+                        activeClass: 'bg-slate-700 text-white border-slate-700',
+                      },
+                    ]
+                  : []),
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -937,12 +1037,13 @@ export default function PipelineDataTable({
               </div>
             )}
 
-            {(sourceFilter !== 'ALL' || localityFilter !== 'ALL' || signalFilter !== 'ALL' || activeBatch !== 'ALL' || channelFilter !== 'ALL' || globalFilter.trim() !== '') && (
+            {(activeSheet !== 'ALL' || sourceFilter !== 'ALL' || localityFilter !== 'ALL' || signalFilter !== 'ALL' || activeBatch !== 'ALL' || channelFilter !== 'ALL' || globalFilter.trim() !== '') && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  setActiveSheet('ALL');
                   setSourceFilter('ALL');
                   setLocalityFilter('ALL');
                   setSignalFilter('ALL');

@@ -4,8 +4,7 @@ export function inferLeadSource(lead: Partial<Lead>): LeadSourceOrigin {
   if (
     lead.leadSource === 'excel_csv' ||
     lead.leadSource === 'osm_map' ||
-    lead.leadSource === 'google_maps' ||
-    lead.leadSource === 'manual'
+    lead.leadSource === 'google_maps'
   ) {
     return lead.leadSource;
   }

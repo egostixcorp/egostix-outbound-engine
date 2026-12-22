@@ -172,7 +172,8 @@ export async function fetchLeadsFromSupabase(): Promise<Lead[] | null> {
     recommendedOffer: row.recommended_offer || undefined,
     pitchAngle: row.pitch_angle || undefined,
     contactChannel: row.contact_channel || (row.email ? 'email_ready' : 'social_dm_only'),
-    leadSource: row.lead_source || inferLeadSource({
+    leadSource: inferLeadSource({
+      leadSource: row.lead_source,
       sourceNotes: row.source_notes,
       importFileName: row.import_file_name,
       sheetName: row.raw_category,
