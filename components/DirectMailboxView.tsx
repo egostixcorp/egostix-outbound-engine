@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Send,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   Eye,
   Trash2,
   ChevronDown,
@@ -16,6 +17,7 @@ import {
   UserCheck,
   Pencil,
   Plus,
+  Feather,
 } from 'lucide-react';
 import { Lead, DirectEmailMessage, BrandId, FollowUpJob, SendingAccount } from '@/lib/types';
 import type { InboundEmailMessage } from '@/lib/inbound-store';
@@ -29,10 +31,12 @@ import { useOutbound } from '@/components/OutboundProvider';
 import MailboxSubRail from '@/components/mailbox/MailboxSubRail';
 import MailboxPreview from '@/components/mailbox/MailboxPreview';
 import MailboxLeadBrief from '@/components/mailbox/MailboxLeadBrief';
+import EmailReviewerPanel from '@/components/mailbox/EmailReviewerPanel';
 import InboxConversationsView from '@/components/mailbox/InboxConversationsView';
 import SentDispatchesTable from '@/components/mailbox/SentDispatchesTable';
 import FollowUpQueueTable from '@/components/mailbox/FollowUpQueueTable';
 import MailboxAnalyticsStrip from '@/components/mailbox/MailboxAnalyticsStrip';
+import { evaluateEmailRules } from '@/lib/email-reviewer';
 
 export default function DirectMailboxView({
   initialTab = 'compose',
@@ -76,8 +80,10 @@ export default function DirectMailboxView({
   const [body, setBody] = useState('');
   const [showLeadPicker, setShowLeadPicker] = useState(false);
   const [leadSearch, setLeadSearch] = useState('');
-  const [rightPaneTab, setRightPaneTab] = useState<'preview' | 'brief'>('preview');
-  const [mobileComposeTab, setMobileComposeTab] = useState<'compose' | 'preview' | 'brief'>('compose');
+  const [rightPaneTab, setRightPaneTab] = useState<'preview' | 'brief' | 'review'>('review');
+  const [mobileComposeTab, setMobileComposeTab] = useState<'compose' | 'preview' | 'brief' | 'review'>('compose');
+  const [freestyleMode, setFreestyleMode] = useState(false);
+  const [pendingRiskConfirm, setPendingRiskConfirm] = useState(false);
   const [showInlineTemplateMenu, setShowInlineTemplateMenu] = useState(false);
   const [showPreview, setShowPreview] = useState(settings.defaultMailboxPreview);
   const [autoFollowUp, setAutoFollowUp] = useState(settings.autoFollowUpEnabled);
@@ -147,10 +153,42 @@ export default function DirectMailboxView({
     fallbackReplyTo:
       brandConfig.senders[selectedSender.id]?.replyTo || selectedSender.replyToEmail,
   });
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('egostix_mailbox_freestyle');
+      if (saved === 'true') setFreestyleMode(true);
+    } catch {}
+  }, []);
+
+  const toggleFreestyleMode = useCallback((next: boolean) => {
+    setFreestyleMode(next);
+    setPendingRiskConfirm(false);
+    try {
+      window.localStorage.setItem('egostix_mailbox_freestyle', String(next));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    setPendingRiskConfirm(false);
+  }, [subject, body]);
+
   const activeFromEmail = useSandboxFrom
     ? 'Egostix Test <onboarding@resend.dev>'
     : alignedIdentity.fromHeader;
   const activeReplyTo = alignedIdentity.replyTo;
+
+  const reviewReport = useMemo(
+    () =>
+      evaluateEmailRules({
+        subject,
+        body,
+        recipients,
+        activeFromEmail,
+        format: 'plain',
+        viewer: 'mailbox',
+      }),
+    [subject, body, recipients, activeFromEmail]
+  );
 
   const templateList: SequenceTemplateItem[] = Object.values(templates);
   const brandFolders = folders.filter((f) => f.brandId === templateBrandTab);
@@ -276,7 +314,7 @@ export default function DirectMailboxView({
     }
   };
 
-  const handleSendEmail = async (overrideToSandbox = false) => {
+  const handleSendEmail = async (overrideToSandbox = false, bypassReviewGate = false) => {
     const finalRecipients = recipientInput.trim()
       ? [...recipients, recipientInput.trim()]
       : recipients;
@@ -290,6 +328,19 @@ export default function DirectMailboxView({
       return;
     }
 
+    if (
+      !freestyleMode &&
+      !bypassReviewGate &&
+      (reviewReport.failCount > 0 || reviewReport.score < 60)
+    ) {
+      setPendingRiskConfirm(true);
+      setShowPreview(true);
+      setRightPaneTab('review');
+      setMobileComposeTab('review');
+      return;
+    }
+
+    setPendingRiskConfirm(false);
     setIsSending(true);
     setSendResult(null);
 
@@ -458,11 +509,11 @@ export default function DirectMailboxView({
       />
 
       {activeTab === 'compose' && (
-        <div className="xl:hidden grid grid-cols-3 bg-[#f1f5f9] p-1 rounded-xl border border-[#e2e8f0] text-xs">
+        <div className="xl:hidden grid grid-cols-4 bg-[#f1f5f9] p-1 rounded-xl border border-[#e2e8f0] text-xs">
           <button
             type="button"
             onClick={() => setMobileComposeTab('compose')}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors duration-150 cursor-pointer ${
               mobileComposeTab === 'compose'
                 ? 'bg-white text-[#0f172a] shadow-xs'
                 : 'text-[#64748b] hover:text-[#0f172a]'
@@ -474,18 +525,34 @@ export default function DirectMailboxView({
           <button
             type="button"
             onClick={() => {
+              setMobileComposeTab('review');
+              setRightPaneTab('review');
+              setShowPreview(true);
+            }}
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors duration-150 cursor-pointer ${
+              mobileComposeTab === 'review'
+                ? 'bg-white text-[#0f172a] shadow-xs'
+                : 'text-[#64748b] hover:text-[#0f172a]'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Audit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setMobileComposeTab('preview');
               setRightPaneTab('preview');
               setShowPreview(true);
             }}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors duration-150 cursor-pointer ${
               mobileComposeTab === 'preview'
                 ? 'bg-white text-[#0f172a] shadow-xs'
                 : 'text-[#64748b] hover:text-[#0f172a]'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>Live Preview</span>
+            <span>Preview</span>
           </button>
           <button
             type="button"
@@ -494,14 +561,14 @@ export default function DirectMailboxView({
               setRightPaneTab('brief');
               setShowPreview(true);
             }}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors duration-150 cursor-pointer ${
               mobileComposeTab === 'brief'
                 ? 'bg-white text-[#0f172a] shadow-xs'
                 : 'text-[#64748b] hover:text-[#0f172a]'
             }`}
           >
             <UserCheck className="w-3.5 h-3.5" />
-            <span>Lead Brief</span>
+            <span>Brief</span>
           </button>
         </div>
       )}
@@ -553,18 +620,61 @@ export default function DirectMailboxView({
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowPreview(!showPreview)}
-                    className={`text-[11px] px-2 py-0.5 rounded border transition-colors flex items-center gap-1 ${
-                      showPreview
-                        ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
-                        : 'bg-white text-slate-600 border-slate-200'
-                    }`}
-                  >
-                    <Eye className="w-3 h-3" />
-                    <span>{showPreview ? 'Hide Preview' : 'Preview'}</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {!freestyleMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPreview(true);
+                          setRightPaneTab('review');
+                        }}
+                        title="Open Inbox Audit breakdown"
+                        className={`text-[11px] px-2 py-0.5 rounded border font-semibold transition-colors flex items-center gap-1 cursor-pointer ${
+                          reviewReport.placement === 'Primary'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : reviewReport.placement === 'Promotions Risk'
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>
+                          {reviewReport.score}/100 · {reviewReport.placement}
+                        </span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => toggleFreestyleMode(!freestyleMode)}
+                      title={
+                        freestyleMode
+                          ? 'Freestyle ON: cold email checks paused'
+                          : 'Strategic Reviewer ON: click to switch to Freestyle'
+                      }
+                      className={`text-[11px] px-2 py-0.5 rounded border transition-colors flex items-center gap-1 cursor-pointer ${
+                        freestyleMode
+                          ? 'bg-[#0f172a] text-white border-[#0f172a] font-semibold'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Feather className="w-3 h-3" />
+                      <span>{freestyleMode ? 'Freestyle' : 'Reviewer'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPreview(!showPreview)}
+                      className={`text-[11px] px-2 py-0.5 rounded border transition-colors flex items-center gap-1 ${
+                        showPreview
+                          ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
+                          : 'bg-white text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>{showPreview ? 'Hide Preview' : 'Preview'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="p-3.5 space-y-2.5 text-xs">
@@ -955,6 +1065,46 @@ export default function DirectMailboxView({
                   </div>
                 </div>
 
+                {pendingRiskConfirm && !freestyleMode && (
+                  <div className="mx-3.5 mb-2.5 p-2.5 rounded-lg border border-amber-200 bg-amber-50/80 text-xs space-y-2">
+                    <div className="flex items-start gap-2 text-amber-900">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <div className="font-bold">
+                          Deliverability Risk Detected ({reviewReport.score}/100 · {reviewReport.placement})
+                        </div>
+                        <p className="text-[11px] text-amber-800">
+                          {reviewReport.results
+                            .filter((r) => r.status !== 'pass')
+                            .slice(0, 2)
+                            .map((r) => r.summary)
+                            .join(' ')}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pl-6">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendingRiskConfirm(false);
+                          setShowPreview(true);
+                          setRightPaneTab('review');
+                        }}
+                        className="px-2.5 py-1 rounded-md bg-white border border-amber-300 text-amber-900 text-[11px] font-semibold hover:bg-amber-100/60 cursor-pointer"
+                      >
+                        Review Issues
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSendEmail(false, true)}
+                        className="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        Send Anyway
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {sendResult && (
                   <div
                     className={`mx-3.5 mb-2.5 p-2.5 rounded-lg text-xs flex items-center gap-2 ${
@@ -1040,6 +1190,18 @@ export default function DirectMailboxView({
                 <div className="hidden xl:inline-flex bg-white p-1 rounded-lg border border-[#e2e8f0] items-center gap-1 w-full">
                   <button
                     type="button"
+                    onClick={() => setRightPaneTab('review')}
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                      rightPaneTab === 'review'
+                        ? 'bg-[#0f172a] text-white shadow-xs'
+                        : 'text-[#64748b] hover:text-[#0f172a] hover:bg-[#f8fafc]'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Inbox Audit</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setRightPaneTab('brief')}
                     className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                       rightPaneTab === 'brief'
@@ -1064,7 +1226,14 @@ export default function DirectMailboxView({
                   </button>
                 </div>
 
-                {rightPaneTab === 'brief' ? (
+                {rightPaneTab === 'review' ? (
+                  <EmailReviewerPanel
+                    report={reviewReport}
+                    freestyleMode={freestyleMode}
+                    onToggleFreestyle={toggleFreestyleMode}
+                    subject={subject}
+                  />
+                ) : rightPaneTab === 'brief' ? (
                   <MailboxLeadBrief
                     lead={selectedLead ? leads.find((l) => l.id === selectedLead.id) || selectedLead : null}
                     onAddRecipient={(l) => pickLeadAsRecipient(l)}
